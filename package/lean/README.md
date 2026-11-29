@@ -45,6 +45,12 @@ was based on the same project's 1.0.1. Local changes:
   `ff1f7d12fe3499f38762b4a6e146abbc8d02ea66`. Upstream only reads the DTS
   `firmware-name`, which the XG-040G-MD's DTS does not set, so the page
   showed "Unknown" there.
+- The CDM cards headline the hardware-forwarded share over the last poll
+  interval (about 5 s) and show the since-boot share below it. Upstream
+  shows only the since-boot ratio of the 32-bit RXCPU/RXHWF counters, a
+  long-term average that drifts slowly and jumps when a counter wraps. A
+  wrap is handled, a reset skips one sample. CDM1 is QDMA0, the LAN side,
+  and CDM2 is QDMA1, the WAN side with the PON on GDM2.
 - README without the screenshots.
 
 The page reads and programs the CPU PLL through `devmem`, which
