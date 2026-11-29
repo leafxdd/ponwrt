@@ -87,7 +87,7 @@ precedence over feeds, so `./scripts/feeds install -a` skips the feed copy.
 ## mihomo
 
 Copied from [fw876/helloworld](https://github.com/fw876/helloworld)
-(commit `c9525e69126d38eb9f117f2448a58678aa4eec7c`, mihomo 1.19.33) with upx
+(commit `a8ae1e4a7e0a8753cbfcca83d7f4bb2356d87014`, mihomo 1.19.34) with upx
 taken from `$(STAGING_DIR_HOSTPKG)`, where the packages feed installs it
 (Lean's tree builds upx under `tools/`). Packages in `package/` take
 precedence over feeds, so `./scripts/feeds install -a` skips the helloworld
