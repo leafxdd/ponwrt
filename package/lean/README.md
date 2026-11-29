@@ -110,6 +110,28 @@ replaces the link with the download; `ln -sf /usr/bin/mihomo
 /etc/openclash/core/clash_meta` restores it. The Smart core type needs
 OpenClash's own core.
 
+Between firmware releases, `.github/workflows/mihomo-eip93.yml` runs daily.
+When MetaCubeX/mihomo has a release not yet published here, it applies
+the patches from helloworld's `mihomo/` at its current commit and builds
+linux/arm64 with Go 1.27.4 (keep `GO_VERSION` in step with `lang/golang`),
+`with_gvisor` and the overlay. It runs the overlay's gate and fallback
+tests under qemu, then publishes the `mihomo-eip93` release:
+`clash-linux-arm64.tar.gz` (UPX, OpenClash's core format),
+`mihomo-linux-arm64.gz` (no UPX), `version.txt` (version and the core's
+SHA-256) and `sha256sums`. If the patch or the overlay no longer fits a new
+release, the run fails and nothing is published.
+
+`/usr/bin/mihomo-eip93-update` (a local addition) installs that build as
+OpenClash's Meta core. It checks both checksums and that the core reports
+the published version, replaces the core with a rename, and restarts
+OpenClash if it is running. It skips the update when the core already is
+that version and either is the firmware's own mihomo or matches the
+published checksum; `-f` installs regardless. Downloads go through
+OpenClash's GitHub accelerator when one is set, then directly. Run it by
+hand or from cron, e.g. `30 4 * * * /usr/bin/mihomo-eip93-update`. Turn
+off OpenClash's own core auto-update, which would install its download
+over it.
+
 There is no prebuilt source tarball on the mirrors, so the build packs one
 from a git checkout. Building as root keeps the group-write bits
 `git archive` sets, which changes the tarball, and `PKG_MIRROR_HASH` then
