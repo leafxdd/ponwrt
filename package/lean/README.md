@@ -45,6 +45,12 @@ was based on the same project's 1.0.1. Local changes:
   `ff1f7d12fe3499f38762b4a6e146abbc8d02ea66`. Upstream only reads the DTS
   `firmware-name`, which the XG-040G-MD's DTS does not set, so the page
   showed "Unknown" there.
+- The CDM cards headline the hardware-forwarded share over the last poll
+  interval (about 5 s) and show the since-boot share below it. Upstream
+  shows only the since-boot ratio of the 32-bit RXCPU/RXHWF counters, a
+  long-term average that drifts slowly and jumps when a counter wraps. A
+  wrap is handled, a reset skips one sample. CDM1 is QDMA0, the LAN side,
+  and CDM2 is QDMA1, the WAN side with the PON on GDM2.
 - README without the screenshots.
 
 The page reads and programs the CPU PLL through `devmem`, which
@@ -81,7 +87,7 @@ precedence over feeds, so `./scripts/feeds install -a` skips the feed copy.
 ## mihomo
 
 Copied from [fw876/helloworld](https://github.com/fw876/helloworld)
-(commit `c9525e69126d38eb9f117f2448a58678aa4eec7c`, mihomo 1.19.33) with upx
+(commit `a8ae1e4a7e0a8753cbfcca83d7f4bb2356d87014`, mihomo 1.19.34) with upx
 taken from `$(STAGING_DIR_HOSTPKG)`, where the packages feed installs it
 (Lean's tree builds upx under `tools/`). Packages in `package/` take
 precedence over feeds, so `./scripts/feeds install -a` skips the helloworld
@@ -103,6 +109,28 @@ installed and no core is there yet. Updating the core from OpenClash
 replaces the link with the download; `ln -sf /usr/bin/mihomo
 /etc/openclash/core/clash_meta` restores it. The Smart core type needs
 OpenClash's own core.
+
+Between firmware releases, `.github/workflows/mihomo-eip93.yml` runs daily.
+When MetaCubeX/mihomo has a release not yet published here, it applies
+the patches from helloworld's `mihomo/` at its current commit and builds
+linux/arm64 with Go 1.27.4 (keep `GO_VERSION` in step with `lang/golang`),
+`with_gvisor` and the overlay. It runs the overlay's gate and fallback
+tests under qemu, then publishes the `mihomo-eip93` release:
+`clash-linux-arm64.tar.gz` (UPX, OpenClash's core format),
+`mihomo-linux-arm64.gz` (no UPX), `version.txt` (version and the core's
+SHA-256) and `sha256sums`. If the patch or the overlay no longer fits a new
+release, the run fails and nothing is published.
+
+`/usr/bin/mihomo-eip93-update` (a local addition) installs that build as
+OpenClash's Meta core. It checks both checksums and that the core reports
+the published version, replaces the core with a rename, and restarts
+OpenClash if it is running. It skips the update when the core already is
+that version and either is the firmware's own mihomo or matches the
+published checksum; `-f` installs regardless. Downloads go through
+OpenClash's GitHub accelerator when one is set, then directly. Run it by
+hand or from cron, e.g. `30 4 * * * /usr/bin/mihomo-eip93-update`. Turn
+off OpenClash's own core auto-update, which would install its download
+over it.
 
 There is no prebuilt source tarball on the mirrors, so the build packs one
 from a git checkout. Building as root keeps the group-write bits

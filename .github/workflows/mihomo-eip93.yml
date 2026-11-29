@@ -1,0 +1,169 @@
+name: Mihomo EIP93 core
+run-name: Mihomo EIP93 core ${{ inputs.version || 'latest' }}
+
+# Builds the latest MetaCubeX/mihomo release for arm64 with Lean's AN7581
+# EIP93 AES-GCM patch from fw876/helloworld, the same recipe as
+# package/lean/mihomo, and publishes it on the mihomo-eip93 release in
+# OpenClash's core format. mihomo-eip93-update on the router installs it.
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Mihomo tag to build, empty for the latest release
+        required: false
+        type: string
+      force:
+        description: Rebuild when this version is already published
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mihomo-eip93
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: mihomo-eip93
+  # Keep in step with lang/golang in the packages feed: the overlay generator
+  # refuses a Go source layout it does not know.
+  GO_VERSION: 1.27.4
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Pick the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version=$(gh api repos/MetaCubeX/mihomo/releases/latest --jq .tag_name)
+          fi
+          if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::unexpected mihomo version '$version'"
+            exit 1
+          fi
+          published=$(gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern version.txt --output - 2>/dev/null | awk 'NR == 1 { print $1 }' || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$published" = "$version" ] && [ "$FORCE" != "true" ]; then
+            echo "$version is already published"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install tools
+        if: steps.version.outputs.build == 'true'
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static upx-ucl
+          file="go${GO_VERSION}.linux-amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/go.tgz" "https://go.dev/dl/$file"
+          sha=$(curl -fsSL 'https://go.dev/dl/?mode=json&include=all' |
+            jq -r --arg f "$file" '.[].files[] | select(.filename == $f) | .sha256')
+          echo "$sha  $RUNNER_TEMP/go.tgz" | sha256sum -c
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/go.tgz"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch mihomo and the EIP93 patch
+        if: steps.version.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git clone -q --depth 1 --branch "$VERSION" https://github.com/MetaCubeX/mihomo src
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/fw876/helloworld hw
+          git -C hw sparse-checkout set mihomo
+          echo "HELLOWORLD_COMMIT=$(git -C hw rev-parse HEAD)" >> "$GITHUB_ENV"
+          for p in hw/mihomo/patches/*.patch; do
+            echo "applying $p"
+            patch -d src -p1 --fuzz=0 < "$p"
+          done
+
+      # GOTOOLCHAIN=local keeps go from switching to another toolchain that
+      # the overlay was not generated for.
+      - name: Build
+        if: steps.version.outputs.build == 'true'
+        working-directory: src
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GOOS: linux
+          GOARCH: arm64
+          CGO_ENABLED: '0'
+          GOTOOLCHAIN: local
+        run: |
+          go version
+          overlay="$PWD/.eip93-overlay"
+          python3 tools/eip93/overlay.py --go go --out "$overlay"
+          mkdir -p ../out
+          go build -trimpath -tags with_gvisor -overlay="$overlay/overlay.json" \
+            -ldflags "-s -w -X github.com/metacubex/mihomo/constant.Version=$VERSION -X github.com/metacubex/mihomo/constant.BuildTime=$(date -u -Iseconds)" \
+            -o ../out/mihomo .
+          go test -overlay="$overlay/overlay.json" -c -o ../out/gcm.test crypto/internal/fips140/aes/gcm
+          go test -overlay="$overlay/overlay.json" -c -o ../out/cipher.test crypto/cipher
+
+      # Without an AN7581 device tree the hardware path stays off, so this
+      # checks the device gate and the software fallback, not the engine.
+      # The FIPS nonce tests re-execute the binary, which qemu-user cannot.
+      - name: Test under qemu
+        if: steps.version.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          qemu-aarch64-static out/gcm.test -test.run TestEIP93 -test.v
+          qemu-aarch64-static out/cipher.test -test.short -test.skip TestGCMNoncesFIPS
+          qemu-aarch64-static out/mihomo -v | grep -F "Mihomo Meta $VERSION "
+
+      - name: Package
+        if: steps.version.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p release
+          cp out/mihomo out/clash
+          upx -q --lzma --best out/clash
+          qemu-aarch64-static out/clash -v | grep -F "Mihomo Meta $VERSION "
+          tar -C out -czf release/clash-linux-arm64.tar.gz clash
+          gzip -9 -c out/mihomo > release/mihomo-linux-arm64.gz
+          echo "$VERSION $(sha256sum out/clash | cut -d' ' -f1)" > release/version.txt
+          (cd release && sha256sum clash-linux-arm64.tar.gz mihomo-linux-arm64.gz version.txt > sha256sums)
+          ls -l release
+          cat release/version.txt release/sha256sums
+
+      # version.txt goes up last, so a router never sees a new version before
+      # the archive it describes.
+      - name: Publish
+        if: steps.version.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          title="Mihomo $VERSION with the AN7581 EIP93 AES-GCM path"
+          notes="MetaCubeX/mihomo $VERSION for linux/arm64, built with Go $GO_VERSION, tags with_gvisor, and Lean's AN7581 EIP93 patch from fw876/helloworld $HELLOWORLD_COMMIT (see package/lean/mihomo/README.eip93.md). The engine is only used on AN7581/EN7581 with the EIP93 driver loaded; elsewhere, and whenever it fails, mihomo falls back to software.
+
+          clash-linux-arm64.tar.gz is OpenClash's core format (UPX-compressed). On PonWrt run mihomo-eip93-update to install it as OpenClash's Meta core. mihomo-linux-arm64.gz is the same build without UPX."
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release/clash-linux-arm64.tar.gz \
+              release/mihomo-linux-arm64.gz release/sha256sums --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$RELEASE_TAG" release/version.txt --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "$title" --notes "$notes" --prerelease
+          else
+            gh release create "$RELEASE_TAG" release/clash-linux-arm64.tar.gz \
+              release/mihomo-linux-arm64.gz release/sha256sums release/version.txt \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --prerelease
+          fi

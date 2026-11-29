@@ -1,0 +1,98 @@
+#!/bin/sh
+# Install the latest arm64 mihomo with the AN7581 EIP93 AES-GCM path, as
+# built by the repository's mihomo-eip93 workflow, as OpenClash's Meta core.
+# Run it by hand or from cron, for example once a day:
+#   30 4 * * * /usr/bin/mihomo-eip93-update
+# -f installs the published build even when the version is already there.
+
+URL="${MIHOMO_EIP93_URL:-https://github.com/leafxdd/ponwrt/releases/download/mihomo-eip93}"
+CORE=/etc/openclash/core/clash_meta
+WORK=/tmp/mihomo-eip93-update
+
+force=0
+[ "$1" = "-f" ] && force=1
+
+log() {
+	echo "mihomo-eip93-update: $*"
+	logger -t mihomo-eip93-update "$*"
+}
+
+die() {
+	log "$*"
+	rm -rf "$WORK"
+	exit 1
+}
+
+sha() {
+	sha256sum < "$1" | cut -d' ' -f1
+}
+
+[ -x /etc/init.d/openclash ] || die "OpenClash is not installed"
+
+# OpenClash's GitHub accelerator, if it is a URL prefix. jsDelivr serves
+# repository files only, not release assets.
+prefix=$(uci -q get openclash.config.github_address_mod)
+case "$prefix" in
+	''|0|*jsdelivr.net*) prefix='' ;;
+esac
+
+fetch() {
+	if [ -n "$prefix" ] && curl -fsL -m 600 --retry 2 -o "$2" "$prefix$1"; then
+		return 0
+	fi
+	curl -fsSL -m 600 --retry 2 -o "$2" "$1"
+}
+
+rm -rf "$WORK"
+mkdir -p "$WORK" || die "cannot create $WORK"
+
+fetch "$URL/version.txt" "$WORK/version.txt" || die "cannot download version.txt"
+read -r latest want < "$WORK/version.txt"
+case "$latest" in
+	v[0-9]*.[0-9]*.[0-9]*) ;;
+	*) die "unexpected version '$latest' in version.txt" ;;
+esac
+case "$want" in
+	''|*[!0-9a-f]*) die "no checksum in version.txt" ;;
+esac
+[ ${#want} -eq 64 ] || die "no checksum in version.txt"
+
+current=$("$CORE" -v 2>/dev/null | awk 'NR == 1 { print $3 }')
+if [ "$force" = 0 ] && [ "$current" = "$latest" ]; then
+	# The firmware's own mihomo carries the same patch; a core of that
+	# version from anywhere else, such as OpenClash's download, does not.
+	if [ "$(readlink -f "$CORE")" = "$(readlink -f /usr/bin/mihomo)" ] ||
+	   [ "$(sha "$CORE")" = "$want" ]; then
+		log "OpenClash's Meta core is already the EIP93 build of $latest"
+		rm -rf "$WORK"
+		exit 0
+	fi
+fi
+
+fetch "$URL/clash-linux-arm64.tar.gz" "$WORK/clash-linux-arm64.tar.gz" ||
+	die "cannot download clash-linux-arm64.tar.gz"
+fetch "$URL/sha256sums" "$WORK/sha256sums" || die "cannot download sha256sums"
+expected=$(awk '$2 == "clash-linux-arm64.tar.gz" { print $1 }' "$WORK/sha256sums")
+if [ -z "$expected" ] || [ "$(sha "$WORK/clash-linux-arm64.tar.gz")" != "$expected" ]; then
+	die "clash-linux-arm64.tar.gz does not match sha256sums"
+fi
+
+tar -xzf "$WORK/clash-linux-arm64.tar.gz" -C "$WORK" clash ||
+	die "cannot unpack clash-linux-arm64.tar.gz"
+[ "$(sha "$WORK/clash")" = "$want" ] || die "the core does not match version.txt"
+chmod 0755 "$WORK/clash"
+"$WORK/clash" -v 2>/dev/null | grep -q "^Mihomo Meta $latest " ||
+	die "the downloaded core does not report $latest"
+
+# Copy next to the core first so the replacement itself is a rename.
+mkdir -p "${CORE%/*}"
+cp "$WORK/clash" "$CORE.new" || die "cannot write $CORE.new"
+mv -f "$CORE.new" "$CORE" || die "cannot replace $CORE"
+rm -rf "$WORK"
+log "installed the EIP93 build of $latest as OpenClash's Meta core (was ${current:-none})"
+
+if [ "$(/etc/init.d/openclash status 2>/dev/null)" = "running" ]; then
+	log "restarting OpenClash"
+	/etc/init.d/openclash restart
+fi
+exit 0

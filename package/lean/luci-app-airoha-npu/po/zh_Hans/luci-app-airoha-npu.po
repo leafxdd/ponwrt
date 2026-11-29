@@ -153,9 +153,21 @@ msgstr "调频策略"
 msgid "Grant access to Airoha SoC status (NPU + CPU + Overclock)"
 msgstr "允许访问 Airoha SoC 状态（NPU、CPU 和超频）"
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:174
-msgid "HW Offload: %s%%"
-msgstr "硬件卸载：%s%%"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HW offload since boot: %s%%"
+msgstr "硬件卸载（开机以来）：%s%%"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HW offload, last %d s: %s%%"
+msgstr "硬件卸载（最近 %d 秒）：%s%%"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HW offload, last %d s: no traffic"
+msgstr "硬件卸载（最近 %d 秒）：无流量"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Since boot: %s%%"
+msgstr "开机以来：%s%%"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:180
 msgid "HWF: %s"

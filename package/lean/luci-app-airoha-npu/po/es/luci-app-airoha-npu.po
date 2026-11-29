@@ -162,8 +162,20 @@ msgstr "Regulador"
 msgid "Grant access to Airoha SoC status (NPU + CPU + Overclock)"
 msgstr "Otorgar acceso al estado del SoC Airoha (NPU + CPU + Overclock)"
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:174
-msgid "HW Offload: %s%%"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HW offload since boot: %s%%"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HW offload, last %d s: %s%%"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HW offload, last %d s: no traffic"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Since boot: %s%%"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:180

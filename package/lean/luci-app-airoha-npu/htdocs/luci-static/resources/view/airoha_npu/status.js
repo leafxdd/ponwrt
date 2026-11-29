@@ -117,6 +117,37 @@ function calcTotalMem(regions) {
 	return t >= 1024 ? (t/1024).toFixed(0)+' MiB' : t+' KiB';
 }
 
+// The CDM counters are 32-bit and run from boot. Keep the previous sample of
+// each card so it can show the ratio over the last poll interval as well.
+var cdmPrev = {};
+
+function cdmDelta(cur, prev) {
+	var d = cur - prev;
+	if (d < 0)
+		d += 4294967296;
+	// A jump this large is a counter reset, not a wrap.
+	return d > 2147483648 ? null : d;
+}
+
+function cdmRecent(key, d) {
+	var now = Date.now(), cpu = d.rx_cpu || 0, hwf = d.rx_hwf || 0;
+	var prev = cdmPrev[key];
+
+	cdmPrev[key] = { t: now, cpu: cpu, hwf: hwf };
+	if (!prev || now <= prev.t)
+		return null;
+
+	var dc = cdmDelta(cpu, prev.cpu), dh = cdmDelta(hwf, prev.hwf);
+	if (dc === null || dh === null)
+		return null;
+
+	return {
+		secs: Math.max(1, Math.round((now - prev.t) / 1000)),
+		total: dc + dh,
+		pct: dc + dh > 0 ? ((dh / (dc + dh)) * 100).toFixed(1) : '0.0'
+	};
+}
+
 // Occupancy shown as a load: quiet is good, full is not. Returned as a class
 // from the export tier so the shade follows the theme.
 function loadClass(pct) {
@@ -201,15 +232,24 @@ function renderFeDiagram(fe, ti, st) {
 	function cdmCard(key, name, label, pse) {
 		var d = fe[key] || {};
 		var total = (d.rx_cpu||0) + (d.rx_hwf||0);
-		var pct = total > 0 ? ((d.rx_hwf/total)*100).toFixed(1) : '0.0';
+		var bootPct = total > 0 ? ((d.rx_hwf/total)*100).toFixed(1) : '0.0';
+		// The counters run from boot, so their ratio is a long-term average that
+		// moves slowly. The headline is the share since the previous sample.
+		var recent = cdmRecent(key, d);
+		var pct = recent ? recent.pct : bootPct;
+		var idle = recent ? recent.total === 0 : total === 0;
 		// Here a high share is the good case: it is traffic the CPU never saw.
-		var barCls = total === 0 ? 'idle' : parseFloat(pct) > 80 ? 'ok' : parseFloat(pct) > 50 ? 'warn' : 'error';
+		var barCls = idle ? 'idle' : parseFloat(pct) > 80 ? 'ok' : parseFloat(pct) > 50 ? 'warn' : 'error';
+		var headline = !recent ? _('HW offload since boot: %s%%').format(bootPct)
+			: recent.total === 0 ? _('HW offload, last %d s: no traffic').format(recent.secs)
+			: _('HW offload, last %d s: %s%%').format(recent.secs, recent.pct);
 		return E('div', { 'class': 'airoha-npu-card' }, [
 			E('div', { 'style': 'display:flex;justify-content:space-between;gap:8px;margin-bottom:4px' }, [
 				E('span', { 'class': 'airoha-npu-title', 'style': 'font-size:13px' }, name+' '+pse),
 				E('span', { 'class': 'airoha-npu-label' }, label)
 			]),
-			E('div', { 'class': 'airoha-npu-text', 'style': 'font-size:12px;margin-bottom:4px' }, _('HW Offload: %s%%').format(pct)),
+			E('div', { 'class': 'airoha-npu-text', 'style': 'font-size:12px;margin-bottom:4px' }, headline),
+			recent ? E('div', { 'class': 'airoha-npu-muted', 'style': 'font-size:11px;margin-bottom:4px' }, _('Since boot: %s%%').format(bootPct)) : E('span'),
 			E('div', { 'class': 'airoha-npu-bar-track', 'style': 'height:6px' }, [
 				E('div', { 'class': 'airoha-npu-bar-fill airoha-npu-bar-'+barCls, 'style': 'width:'+pct+'%' })
 			]),
