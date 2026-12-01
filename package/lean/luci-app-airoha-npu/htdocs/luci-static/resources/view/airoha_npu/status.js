@@ -117,9 +117,10 @@ function calcTotalMem(regions) {
 	return t >= 1024 ? (t/1024).toFixed(0)+' MiB' : t+' KiB';
 }
 
-// The CDM counters are 32-bit and run from boot. Keep the previous sample of
-// each card so it can show the ratio over the last poll interval as well.
-var cdmPrev = {};
+// The CDM counters are 32-bit and run from boot, so the cards show only what
+// changed between two samples, one refresh interval apart: the share the PPE
+// forwarded and the packet rates.
+var cdmPrev = {}, cdmLast = {};
 
 function cdmDelta(cur, prev) {
 	var d = cur - prev;
@@ -130,22 +131,34 @@ function cdmDelta(cur, prev) {
 }
 
 function cdmRecent(key, d) {
-	var now = Date.now(), cpu = d.rx_cpu || 0, hwf = d.rx_hwf || 0;
-	var prev = cdmPrev[key];
+	var now = Date.now(), prev = cdmPrev[key];
+	var age = prev ? now - prev.t : -1;
 
-	cdmPrev[key] = { t: now, cpu: cpu, hwf: hwf };
-	if (!prev || now <= prev.t)
-		return null;
+	// poll.add() runs the poll once straight away, right after the sample
+	// the view was rendered from. Keep the older sample until a second has
+	// passed, so that a window is never just the time an RPC takes.
+	if (age >= 0 && age < 1000)
+		return cdmLast[key] || null;
 
-	var dc = cdmDelta(cpu, prev.cpu), dh = cdmDelta(hwf, prev.hwf);
-	if (dc === null || dh === null)
-		return null;
+	cdmPrev[key] = { t: now, cpu: d.rx_cpu || 0, hwf: d.rx_hwf || 0, tx: d.tx || 0 };
+	if (age <= 0)
+		return (cdmLast[key] = null);
 
-	return {
-		secs: Math.max(1, Math.round((now - prev.t) / 1000)),
+	var dc = cdmDelta(cdmPrev[key].cpu, prev.cpu);
+	var dh = cdmDelta(cdmPrev[key].hwf, prev.hwf);
+	var dt = cdmDelta(cdmPrev[key].tx, prev.tx);
+	if (dc === null || dh === null || dt === null)
+		return (cdmLast[key] = null);
+
+	var secs = age / 1000;
+	return (cdmLast[key] = {
+		secs: Math.max(1, Math.round(secs)),
 		total: dc + dh,
-		pct: dc + dh > 0 ? ((dh / (dc + dh)) * 100).toFixed(1) : '0.0'
-	};
+		pct: dc + dh > 0 ? ((dh / (dc + dh)) * 100).toFixed(1) : '0.0',
+		cpu: dc / secs,
+		hwf: dh / secs,
+		tx: dt / secs
+	});
 }
 
 // Occupancy shown as a load: quiet is good, full is not. Returned as a class
@@ -230,34 +243,30 @@ function renderFeDiagram(fe, ti, st) {
 
 	// Helper: CDM offload bar
 	function cdmCard(key, name, label, pse) {
-		var d = fe[key] || {};
-		var total = (d.rx_cpu||0) + (d.rx_hwf||0);
-		var bootPct = total > 0 ? ((d.rx_hwf/total)*100).toFixed(1) : '0.0';
-		// The counters run from boot, so their ratio is a long-term average that
-		// moves slowly. The headline is the share since the previous sample.
-		var recent = cdmRecent(key, d);
-		var pct = recent ? recent.pct : bootPct;
-		var idle = recent ? recent.total === 0 : total === 0;
+		var r = cdmRecent(key, fe[key] || {});
+		var pct = r && r.total > 0 ? r.pct : '0';
 		// Here a high share is the good case: it is traffic the CPU never saw.
-		var barCls = idle ? 'idle' : parseFloat(pct) > 80 ? 'ok' : parseFloat(pct) > 50 ? 'warn' : 'error';
-		var headline = !recent ? _('HW offload since boot: %s%%').format(bootPct)
-			: recent.total === 0 ? _('HW offload, last %d s: no traffic').format(recent.secs)
-			: _('HW offload, last %d s: %s%%').format(recent.secs, recent.pct);
+		var barCls = !r || r.total === 0 ? 'idle' : parseFloat(pct) > 80 ? 'ok' : parseFloat(pct) > 50 ? 'warn' : 'error';
+		var headline = !r ? _('HW offload: measuring…')
+			: r.total === 0 ? _('HW offload, last %d s: no traffic').format(r.secs)
+			: _('HW offload, last %d s: %s%%').format(r.secs, r.pct);
+		// Packets per second over the same window; nothing until there is one.
+		var rates = r ? [
+			_('CPU: %s/s').format(fmtK(Math.round(r.cpu))),
+			_('HWF: %s/s').format(fmtK(Math.round(r.hwf))),
+			_('TX: %s/s').format(fmtK(Math.round(r.tx)))
+		] : [ _('CPU: %s').format('-'), _('HWF: %s').format('-'), _('TX: %s').format('-') ];
 		return E('div', { 'class': 'airoha-npu-card' }, [
 			E('div', { 'style': 'display:flex;justify-content:space-between;gap:8px;margin-bottom:4px' }, [
 				E('span', { 'class': 'airoha-npu-title', 'style': 'font-size:13px' }, name+' '+pse),
 				E('span', { 'class': 'airoha-npu-label' }, label)
 			]),
 			E('div', { 'class': 'airoha-npu-text', 'style': 'font-size:12px;margin-bottom:4px' }, headline),
-			recent ? E('div', { 'class': 'airoha-npu-muted', 'style': 'font-size:11px;margin-bottom:4px' }, _('Since boot: %s%%').format(bootPct)) : E('span'),
 			E('div', { 'class': 'airoha-npu-bar-track', 'style': 'height:6px' }, [
 				E('div', { 'class': 'airoha-npu-bar-fill airoha-npu-bar-'+barCls, 'style': 'width:'+pct+'%' })
 			]),
-			E('div', { 'style': 'display:flex;justify-content:space-between;gap:6px;font-size:11px;margin-top:4px' }, [
-				E('span', { 'class': 'airoha-npu-muted' }, _('CPU: %s').format(fmtK(d.rx_cpu||0))),
-				E('span', { 'class': 'airoha-npu-muted' }, _('HWF: %s').format(fmtK(d.rx_hwf||0))),
-				E('span', { 'class': 'airoha-npu-muted' }, _('TX: %s').format(fmtK(d.tx||0)))
-			])
+			E('div', { 'style': 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:11px;margin-top:4px' },
+				rates.map(function(t) { return E('span', { 'class': 'airoha-npu-muted' }, t); }))
 		]);
 	}
 
@@ -607,6 +616,8 @@ return view.extend({
 		// the check, so a theme that follows the system scheme is followed too.
 		requestAnimationFrame(function() { fillDarkTier(view); });
 
+		// No interval of its own: LuCI's luci.main.pollinterval (5 s by
+		// default), as on the status overview.
 		poll.add(L.bind(function() {
 			return collect().then(L.bind(function(d) {
 				var st=d[0]||{}, ppe=d[1]||{}, ti=d[2]||{}, fe=d[3]||{};
@@ -626,7 +637,7 @@ return view.extend({
 				var tb=document.getElementById('airoha-npu-ppe-table');
 				if(tb){while(tb.rows.length>1)tb.deleteRow(1);renderPpeRows(entries).forEach(function(r){tb.appendChild(r);});}
 			},this));
-		},this), 5);
+		},this));
 
 		return view;
 	},

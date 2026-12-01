@@ -93,6 +93,10 @@ msgstr "CPU configurada en %d MHz"
 msgid "CPU: %s"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "CPU: %s/s"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:393
 msgid "Cancel"
 msgstr ""
@@ -163,10 +167,6 @@ msgid "Grant access to Airoha SoC status (NPU + CPU + Overclock)"
 msgstr "Otorgar acceso al estado del SoC Airoha (NPU + CPU + Overclock)"
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js
-msgid "HW offload since boot: %s%%"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/airoha_npu/status.js
 msgid "HW offload, last %d s: %s%%"
 msgstr ""
 
@@ -175,11 +175,15 @@ msgid "HW offload, last %d s: no traffic"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js
-msgid "Since boot: %s%%"
+msgid "HW offload: measuring…"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:180
 msgid "HWF: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HWF: %s/s"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:102
@@ -317,6 +321,10 @@ msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:181
 msgid "TX: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "TX: %s/s"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:431
