@@ -24,9 +24,17 @@ msgstr "%s（%d 个区域）"
 msgid "%s | %s | %d cores"
 msgstr "%s | %s | %d 个核心"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "%s/s"
+msgstr "%s/秒"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:213
 msgid "8x RISC-V via PCIe RAM"
 msgstr "8 个 RISC-V 核心，通过 PCIe RAM 通信"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "AES-GCM keys (mihomo)"
+msgstr "AES-GCM 密钥（mihomo）"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:503
@@ -84,6 +92,10 @@ msgstr "CPU 频率已设置为 %d MHz"
 msgid "CPU: %s"
 msgstr "CPU：%s"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "CPU: %s/s"
+msgstr "CPU：%s/秒"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:393
 msgid "Cancel"
 msgstr "取消"
@@ -103,6 +115,10 @@ msgstr "无法设置调频策略：%s"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:369
 msgid "Could not set the maximum frequency: %s"
 msgstr "无法设置最高频率：%s"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Crypto engine"
+msgstr "加解密引擎"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:488
 msgid "Current Frequency"
@@ -154,10 +170,6 @@ msgid "Grant access to Airoha SoC status (NPU + CPU + Overclock)"
 msgstr "允许访问 Airoha SoC 状态（NPU、CPU 和超频）"
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js
-msgid "HW offload since boot: %s%%"
-msgstr "硬件卸载（开机以来）：%s%%"
-
-#: htdocs/luci-static/resources/view/airoha_npu/status.js
 msgid "HW offload, last %d s: %s%%"
 msgstr "硬件卸载（最近 %d 秒）：%s%%"
 
@@ -166,12 +178,16 @@ msgid "HW offload, last %d s: no traffic"
 msgstr "硬件卸载（最近 %d 秒）：无流量"
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js
-msgid "Since boot: %s%%"
-msgstr "开机以来：%s%%"
+msgid "HW offload: measuring…"
+msgstr "硬件卸载：统计中…"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:180
 msgid "HWF: %s"
 msgstr "硬件转发：%s"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HWF: %s/s"
+msgstr "硬件转发：%s/秒"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:102
 msgid "Idle"
@@ -181,13 +197,13 @@ msgstr "空闲"
 msgid "Index"
 msgstr "索引"
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:269
-msgid "Internal Switch (1G LAN3/4)"
-msgstr "内置交换机（千兆 LAN3/4）"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Internal switch"
+msgstr "内置交换机"
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:271
-msgid "LAN2 (USXGMII 10G)"
-msgstr "LAN2（USXGMII 万兆）"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Interrupts"
+msgstr "中断"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:215
 msgid "Manages:"
@@ -230,6 +246,10 @@ msgstr "未运行"
 msgid "Not available: unrecognised SoC"
 msgstr "不可用：无法识别 SoC 型号"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Not loaded"
+msgstr "未加载"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
 msgid "Off"
 msgstr "关闭"
@@ -249,6 +269,10 @@ msgstr "超频请求失败：%s"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:195
 msgid "P7 WiFi DMA"
 msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "PON"
+msgstr "PON"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:223
 msgid "PPE Engines"
@@ -286,6 +310,10 @@ msgstr "接收丢包"
 msgid "Reserved Memory"
 msgstr "保留内存"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "SerDes port"
+msgstr "SerDes 口"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:493
 msgid "SoC"
 msgstr ""
@@ -310,6 +338,10 @@ msgstr "发送丢包"
 msgid "TX: %s"
 msgstr "发送：%s"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "TX: %s/s"
+msgstr "发送：%s/秒"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:431
 msgid "The frequency must be between %d and %d MHz"
 msgstr "频率必须在 %d–%d MHz 之间"
@@ -325,10 +357,6 @@ msgstr "类型"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:377
 msgid "Unknown"
 msgstr "未知"
-
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:270
-msgid "WAN (USXGMII 10G)"
-msgstr "WAN（USXGMII 万兆）"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:136
 msgid "devmem is not available on this build"

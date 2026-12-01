@@ -33,8 +33,16 @@ msgstr ""
 msgid "%s | %s | %d cores"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "%s/s"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:213
 msgid "8x RISC-V via PCIe RAM"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "AES-GCM keys (mihomo)"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
@@ -93,6 +101,10 @@ msgstr "CPU configurada en %d MHz"
 msgid "CPU: %s"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "CPU: %s/s"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:393
 msgid "Cancel"
 msgstr ""
@@ -112,6 +124,10 @@ msgstr "No se pudo establecer el regulador: %s"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:369
 msgid "Could not set the maximum frequency: %s"
 msgstr "No se pudo establecer la frecuencia máxima: %s"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Crypto engine"
+msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:488
 msgid "Current Frequency"
@@ -163,10 +179,6 @@ msgid "Grant access to Airoha SoC status (NPU + CPU + Overclock)"
 msgstr "Otorgar acceso al estado del SoC Airoha (NPU + CPU + Overclock)"
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js
-msgid "HW offload since boot: %s%%"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/airoha_npu/status.js
 msgid "HW offload, last %d s: %s%%"
 msgstr ""
 
@@ -175,11 +187,15 @@ msgid "HW offload, last %d s: no traffic"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js
-msgid "Since boot: %s%%"
+msgid "HW offload: measuring…"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:180
 msgid "HWF: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "HWF: %s/s"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:102
@@ -190,12 +206,12 @@ msgstr ""
 msgid "Index"
 msgstr "Índice"
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:269
-msgid "Internal Switch (1G LAN3/4)"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Internal switch"
 msgstr ""
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:271
-msgid "LAN2 (USXGMII 10G)"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Interrupts"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:215
@@ -239,6 +255,10 @@ msgstr "No activo"
 msgid "Not available: unrecognised SoC"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Not loaded"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
 msgid "Off"
 msgstr ""
@@ -257,6 +277,10 @@ msgstr "Overclock fallido: %s"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:195
 msgid "P7 WiFi DMA"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "PON"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:223
@@ -295,6 +319,10 @@ msgstr ""
 msgid "Reserved Memory"
 msgstr "Memoria reservada"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "SerDes port"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:493
 msgid "SoC"
 msgstr ""
@@ -319,6 +347,10 @@ msgstr ""
 msgid "TX: %s"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "TX: %s/s"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:431
 msgid "The frequency must be between %d and %d MHz"
 msgstr "La frecuencia debe estar entre %d y %d MHz"
@@ -333,10 +365,6 @@ msgstr "Tipo"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:377
 msgid "Unknown"
-msgstr ""
-
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:270
-msgid "WAN (USXGMII 10G)"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:136

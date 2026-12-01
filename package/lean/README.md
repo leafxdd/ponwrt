@@ -45,18 +45,48 @@ was based on the same project's 1.0.1. Local changes:
   `ff1f7d12fe3499f38762b4a6e146abbc8d02ea66`. Upstream only reads the DTS
   `firmware-name`, which the XG-040G-MD's DTS does not set, so the page
   showed "Unknown" there.
-- The CDM cards headline the hardware-forwarded share over the last poll
-  interval (about 5 s) and show the since-boot share below it. Upstream
-  shows only the since-boot ratio of the 32-bit RXCPU/RXHWF counters, a
-  long-term average that drifts slowly and jumps when a counter wraps. A
-  wrap is handled, a reset skips one sample. CDM1 is QDMA0, the LAN side,
-  and CDM2 is QDMA1, the WAN side with the PON on GDM2.
+- The CDM cards show only the last refresh interval: the hardware-forwarded
+  share and the CPU, HWF and TX packet rates. Upstream shows the
+  since-boot ratio and totals of the 32-bit counters, a long-term average
+  that drifts slowly and jumps when a counter wraps. The cards say
+  "measuring" until a second sample exists; a wrap is handled, a reset
+  skips one sample. CDM1 is QDMA0, the LAN side, and CDM2 is QDMA1, the WAN
+  side with the PON on GDM2.
+- The GDM cards show TX, RX and drop rates over the same interval, from the
+  kernel's counters for the interface whose DT node is that GDM's
+  `ethernet@n`. Upstream read the GDM MIB registers with `devmem`, but the
+  driver clears them on every stats read and splits them per channel on
+  GDM3/GDM4, so they only held what one channel saw since something last
+  read `/proc/net/dev`. The cards are labelled for AN7581 boards (internal
+  switch, PON, SerDes port) plus the interface name, instead of upstream's
+  labels for another board.
+- An EIP93 card. The engine and its driver keep no statistics, and 6.18
+  has no crypto operation counters, so the card shows the engine's
+  interrupt rate over the same interval (the driver drains several results
+  per interrupt, so this is activity, not an operation count) and the
+  AES-GCM keys mihomo holds on it: the references to the
+  `gcm_base(ctr(aes-eip93),...)` instance in `/proc/crypto` beyond the one
+  its registration holds. mihomo binds one AF_ALG transform per key, up to
+  128, and releases it when Go collects the cipher, so the count trails
+  closed connections.
+- The page refreshes at LuCI's interval (`luci.main.pollinterval`, 5 s by
+  default) instead of a fixed 5 s.
 - README without the screenshots.
 
 The page reads and programs the CPU PLL through `devmem`, which
 `configs/an7581.config` already provides (`CONFIG_KERNEL_DEVMEM` and the
 busybox `devmem` applet). An overclock lasts until the next reboot, governor
 change or thermal trip: the last two make the firmware reprogram the PLL.
+
+The page's governor list is what the kernel offers. On AN7581 the default
+is schedutil (`target/linux/airoha/an7581/config-6.18`, as on filogic and
+rockchip), which follows the scheduler's load signal and can change the
+frequency about every 1.5 ms. ondemand, the previous default, samples idle
+time every 20 ms at HZ=100. `CONFIG_IRQ_TIME_ACCOUNTING` lets schedutil see
+time spent in interrupts and softirqs, where the CPU forwards the packets
+the PPE does not; without it that time is invisible to the load signal.
+ondemand, conservative, performance, powersave and userspace stay
+available. A change on the page lasts until the next reboot.
 
 ## luci-app-xupnpd
 
@@ -99,7 +129,9 @@ private overlay that hands AES-CTR to the EIP93 engine through AF_ALG and
 falls back to software whenever that fails. It needs the EIP93 driver and
 the AF_ALG, GCM, GHASH and CTR modules, which `configs/xg-040g-md-qwrt.config`
 selects; QWRT's `kmod-crypto-hw-airoha-eip93` is `kmod-crypto-hw-eip93`
-here. Set `MIHOMO_EIP93=off` in mihomo's environment to turn it off.
+here. Set `MIHOMO_EIP93=off` in mihomo's environment to turn it off. The
+EIP93 card on the NPU page shows whether the engine is working and how
+many keys mihomo holds on it.
 
 SSR-Plus runs `/usr/bin/mihomo` itself. OpenClash runs
 `/etc/openclash/core/clash_meta`, normally its own download without the
