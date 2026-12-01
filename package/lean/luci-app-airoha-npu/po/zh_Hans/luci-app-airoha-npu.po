@@ -24,6 +24,10 @@ msgstr "%s（%d 个区域）"
 msgid "%s | %s | %d cores"
 msgstr "%s | %s | %d 个核心"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "%s/s"
+msgstr "%s/秒"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:213
 msgid "8x RISC-V via PCIe RAM"
 msgstr "8 个 RISC-V 核心，通过 PCIe RAM 通信"
@@ -185,13 +189,9 @@ msgstr "空闲"
 msgid "Index"
 msgstr "索引"
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:269
-msgid "Internal Switch (1G LAN3/4)"
-msgstr "内置交换机（千兆 LAN3/4）"
-
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:271
-msgid "LAN2 (USXGMII 10G)"
-msgstr "LAN2（USXGMII 万兆）"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Internal switch"
+msgstr "内置交换机"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:215
 msgid "Manages:"
@@ -254,6 +254,10 @@ msgstr "超频请求失败：%s"
 msgid "P7 WiFi DMA"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "PON"
+msgstr "PON"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:223
 msgid "PPE Engines"
 msgstr "PPE 引擎"
@@ -289,6 +293,10 @@ msgstr "接收丢包"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:507
 msgid "Reserved Memory"
 msgstr "保留内存"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "SerDes port"
+msgstr "SerDes 口"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:493
 msgid "SoC"
@@ -333,10 +341,6 @@ msgstr "类型"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:377
 msgid "Unknown"
 msgstr "未知"
-
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:270
-msgid "WAN (USXGMII 10G)"
-msgstr "WAN（USXGMII 万兆）"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:136
 msgid "devmem is not available on this build"

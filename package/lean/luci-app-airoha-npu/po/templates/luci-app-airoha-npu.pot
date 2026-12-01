@@ -23,6 +23,10 @@ msgstr ""
 msgid "%s | %s | %d cores"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "%s/s"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:213
 msgid "8x RISC-V via PCIe RAM"
 msgstr ""
@@ -184,12 +188,8 @@ msgstr ""
 msgid "Index"
 msgstr ""
 
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:269
-msgid "Internal Switch (1G LAN3/4)"
-msgstr ""
-
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:271
-msgid "LAN2 (USXGMII 10G)"
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Internal switch"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:215
@@ -253,6 +253,10 @@ msgstr ""
 msgid "P7 WiFi DMA"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "PON"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:223
 msgid "PPE Engines"
 msgstr ""
@@ -287,6 +291,10 @@ msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:507
 msgid "Reserved Memory"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "SerDes port"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:493
@@ -331,10 +339,6 @@ msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:377
 msgid "Unknown"
-msgstr ""
-
-#: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:270
-msgid "WAN (USXGMII 10G)"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:136

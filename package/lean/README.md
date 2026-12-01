@@ -52,6 +52,14 @@ was based on the same project's 1.0.1. Local changes:
   "measuring" until a second sample exists; a wrap is handled, a reset
   skips one sample. CDM1 is QDMA0, the LAN side, and CDM2 is QDMA1, the WAN
   side with the PON on GDM2.
+- The GDM cards show TX, RX and drop rates over the same interval, from the
+  kernel's counters for the interface whose DT node is that GDM's
+  `ethernet@n`. Upstream read the GDM MIB registers with `devmem`, but the
+  driver clears them on every stats read and splits them per channel on
+  GDM3/GDM4, so they only held what one channel saw since something last
+  read `/proc/net/dev`. The cards are labelled for AN7581 boards (internal
+  switch, PON, SerDes port) plus the interface name, instead of upstream's
+  labels for another board.
 - The page refreshes at LuCI's interval (`luci.main.pollinterval`, 5 s by
   default) instead of a fixed 5 s.
 - README without the screenshots.

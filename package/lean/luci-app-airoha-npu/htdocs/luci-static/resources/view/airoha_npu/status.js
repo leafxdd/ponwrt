@@ -117,48 +117,51 @@ function calcTotalMem(regions) {
 	return t >= 1024 ? (t/1024).toFixed(0)+' MiB' : t+' KiB';
 }
 
-// The CDM counters are 32-bit and run from boot, so the cards show only what
-// changed between two samples, one refresh interval apart: the share the PPE
-// forwarded and the packet rates.
-var cdmPrev = {}, cdmLast = {};
+// The GDM and CDM cards show only what changed between two samples, one
+// refresh interval apart. The CDM registers are 32-bit and wrap; the GDM
+// numbers are the kernel's 64-bit interface counters.
+var samples = {}, windows = {};
 
-function cdmDelta(cur, prev) {
+function counterDelta(cur, prev, wraps) {
+	if (typeof(cur) != 'number' || typeof(prev) != 'number')
+		return null;
 	var d = cur - prev;
-	if (d < 0)
+	if (d < 0 && wraps)
 		d += 4294967296;
-	// A jump this large is a counter reset, not a wrap.
-	return d > 2147483648 ? null : d;
+	// What is left negative, or a 32-bit jump this large, is a reset.
+	return d < 0 || (wraps && d > 2147483648) ? null : d;
 }
 
-function cdmRecent(key, d) {
-	var now = Date.now(), prev = cdmPrev[key];
+// Returns { secs, delta: {...}, rate: {...} } for the counters in cur, or
+// null while there is no earlier sample or after a reset.
+function recentWindow(key, cur, wraps) {
+	var now = Date.now(), prev = samples[key];
 	var age = prev ? now - prev.t : -1;
 
 	// poll.add() runs the poll once straight away, right after the sample
 	// the view was rendered from. Keep the older sample until a second has
 	// passed, so that a window is never just the time an RPC takes.
 	if (age >= 0 && age < 1000)
-		return cdmLast[key] || null;
+		return windows[key] || null;
 
-	cdmPrev[key] = { t: now, cpu: d.rx_cpu || 0, hwf: d.rx_hwf || 0, tx: d.tx || 0 };
+	samples[key] = { t: now, v: cur };
 	if (age <= 0)
-		return (cdmLast[key] = null);
-
-	var dc = cdmDelta(cdmPrev[key].cpu, prev.cpu);
-	var dh = cdmDelta(cdmPrev[key].hwf, prev.hwf);
-	var dt = cdmDelta(cdmPrev[key].tx, prev.tx);
-	if (dc === null || dh === null || dt === null)
-		return (cdmLast[key] = null);
+		return (windows[key] = null);
 
 	var secs = age / 1000;
-	return (cdmLast[key] = {
-		secs: Math.max(1, Math.round(secs)),
-		total: dc + dh,
-		pct: dc + dh > 0 ? ((dh / (dc + dh)) * 100).toFixed(1) : '0.0',
-		cpu: dc / secs,
-		hwf: dh / secs,
-		tx: dt / secs
-	});
+	var w = { secs: Math.max(1, Math.round(secs)), delta: {}, rate: {} };
+	for (var k in cur) {
+		var d = counterDelta(cur[k], prev.v[k], wraps);
+		if (d === null)
+			return (windows[key] = null);
+		w.delta[k] = d;
+		w.rate[k] = d / secs;
+	}
+	return (windows[key] = w);
+}
+
+function fmtRate(w, k) {
+	return w ? _('%s/s').format(fmtK(Math.round(w.rate[k]))) : '-';
 }
 
 // Occupancy shown as a load: quiet is good, full is not. Returned as a class
@@ -221,40 +224,44 @@ function renderFeDiagram(fe, ti, st) {
 	var ports = Array.isArray(fe.pse_ports) ? fe.pse_ports : [];
 
 	// Helper: GDM card
+	// Packet rates of the GDM's interface over the last refresh interval.
 	function gdmCard(key, name, label, pse) {
 		var d = fe[key] || {};
-		var active = d.tx > 0 || d.rx > 0;
+		var w = recentWindow(key, { tx: d.tx, rx: d.rx, tx_drop: d.tx_drop, rx_drop: d.rx_drop }, false);
+		var active = w && (w.delta.tx > 0 || w.delta.rx > 0);
 		return E('div', { 'class': 'airoha-npu-card' + (active ? ' airoha-npu-card-active' : '') }, [
 			E('div', { 'style': 'display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px' }, [
 				E('span', { 'class': 'airoha-npu-title' }, name),
 				E('span', { 'class': 'airoha-npu-label' }, pse)
 			]),
-			E('div', { 'class': 'airoha-npu-label', 'style': 'margin-bottom:6px' }, label),
+			E('div', { 'class': 'airoha-npu-label', 'style': 'margin-bottom:6px' }, d.dev ? label + ' · ' + d.dev : label),
 			E('div', { 'style': 'display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px' }, [
-				E('span', { 'class': 'airoha-npu-muted' }, _('TX')), E('span', { 'class': 'airoha-npu-text', 'style': 'text-align:right' }, fmtK(d.tx)),
-				E('span', { 'class': 'airoha-npu-muted' }, _('RX')), E('span', { 'class': 'airoha-npu-text', 'style': 'text-align:right' }, fmtK(d.rx))
-			].concat(d.tx_drop > 0 ? [
-				E('span', { 'class': 'airoha-npu-error' }, _('TX Drop')), E('span', { 'class': 'airoha-npu-error', 'style': 'text-align:right' }, fmtK(d.tx_drop))
-			] : []).concat(d.rx_drop > 0 ? [
-				E('span', { 'class': 'airoha-npu-error' }, _('RX Drop')), E('span', { 'class': 'airoha-npu-error', 'style': 'text-align:right' }, fmtK(d.rx_drop))
+				E('span', { 'class': 'airoha-npu-muted' }, _('TX')), E('span', { 'class': 'airoha-npu-text', 'style': 'text-align:right' }, fmtRate(w, 'tx')),
+				E('span', { 'class': 'airoha-npu-muted' }, _('RX')), E('span', { 'class': 'airoha-npu-text', 'style': 'text-align:right' }, fmtRate(w, 'rx'))
+			].concat(w && w.delta.tx_drop > 0 ? [
+				E('span', { 'class': 'airoha-npu-error' }, _('TX Drop')), E('span', { 'class': 'airoha-npu-error', 'style': 'text-align:right' }, fmtRate(w, 'tx_drop'))
+			] : []).concat(w && w.delta.rx_drop > 0 ? [
+				E('span', { 'class': 'airoha-npu-error' }, _('RX Drop')), E('span', { 'class': 'airoha-npu-error', 'style': 'text-align:right' }, fmtRate(w, 'rx_drop'))
 			] : []))
 		]);
 	}
 
 	// Helper: CDM offload bar
 	function cdmCard(key, name, label, pse) {
-		var r = cdmRecent(key, fe[key] || {});
-		var pct = r && r.total > 0 ? r.pct : '0';
+		var d = fe[key] || {};
+		var w = recentWindow(key, { cpu: d.rx_cpu, hwf: d.rx_hwf, tx: d.tx }, true);
+		var total = w ? w.delta.cpu + w.delta.hwf : 0;
+		var pct = total > 0 ? ((w.delta.hwf / total) * 100).toFixed(1) : '0';
 		// Here a high share is the good case: it is traffic the CPU never saw.
-		var barCls = !r || r.total === 0 ? 'idle' : parseFloat(pct) > 80 ? 'ok' : parseFloat(pct) > 50 ? 'warn' : 'error';
-		var headline = !r ? _('HW offload: measuring…')
-			: r.total === 0 ? _('HW offload, last %d s: no traffic').format(r.secs)
-			: _('HW offload, last %d s: %s%%').format(r.secs, r.pct);
+		var barCls = total === 0 ? 'idle' : parseFloat(pct) > 80 ? 'ok' : parseFloat(pct) > 50 ? 'warn' : 'error';
+		var headline = !w ? _('HW offload: measuring…')
+			: total === 0 ? _('HW offload, last %d s: no traffic').format(w.secs)
+			: _('HW offload, last %d s: %s%%').format(w.secs, pct);
 		// Packets per second over the same window; nothing until there is one.
-		var rates = r ? [
-			_('CPU: %s/s').format(fmtK(Math.round(r.cpu))),
-			_('HWF: %s/s').format(fmtK(Math.round(r.hwf))),
-			_('TX: %s/s').format(fmtK(Math.round(r.tx)))
+		var rates = w ? [
+			_('CPU: %s/s').format(fmtK(Math.round(w.rate.cpu))),
+			_('HWF: %s/s').format(fmtK(Math.round(w.rate.hwf))),
+			_('TX: %s/s').format(fmtK(Math.round(w.rate.tx)))
 		] : [ _('CPU: %s').format('-'), _('HWF: %s').format('-'), _('TX: %s').format('-') ];
 		return E('div', { 'class': 'airoha-npu-card' }, [
 			E('div', { 'style': 'display:flex;justify-content:space-between;gap:8px;margin-bottom:4px' }, [
@@ -353,9 +360,11 @@ function renderFeDiagram(fe, ti, st) {
 		]),
 		// Row 1: GDM ports
 		E('div', { 'class': 'airoha-npu-grid' }, [
-			gdmCard('gdm1', 'GDM1', _('Internal Switch (1G LAN3/4)'), 'P1'),
-			gdmCard('gdm2', 'GDM2', _('WAN (USXGMII 10G)'), 'P2'),
-			gdmCard('gdm4', 'GDM4', _('LAN2 (USXGMII 10G)'), 'P9')
+			// What each GDM is wired to on AN7581 boards: the label adds the
+			// interface the kernel registered for it.
+			gdmCard('gdm1', 'GDM1', _('Internal switch'), 'P1'),
+			gdmCard('gdm2', 'GDM2', _('PON'), 'P2'),
+			gdmCard('gdm4', 'GDM4', _('SerDes port'), 'P9')
 		]),
 		// Row 2: CDM1/CDM2 (CPU) + CDM4/WiFi
 		E('div', { 'class': 'airoha-npu-grid' }, [
