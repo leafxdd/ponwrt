@@ -41,6 +41,10 @@ msgstr ""
 msgid "8x RISC-V via PCIe RAM"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "AES-GCM keys (mihomo)"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:503
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:538
@@ -120,6 +124,10 @@ msgstr "No se pudo establecer el regulador: %s"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:369
 msgid "Could not set the maximum frequency: %s"
 msgstr "No se pudo establecer la frecuencia máxima: %s"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Crypto engine"
+msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:488
 msgid "Current Frequency"
@@ -202,6 +210,10 @@ msgstr "Índice"
 msgid "Internal switch"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Interrupts"
+msgstr ""
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:215
 msgid "Manages:"
 msgstr ""
@@ -241,6 +253,10 @@ msgstr "No activo"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:421
 msgid "Not available: unrecognised SoC"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Not loaded"
 msgstr ""
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211

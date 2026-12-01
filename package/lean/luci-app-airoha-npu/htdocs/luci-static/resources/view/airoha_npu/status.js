@@ -311,6 +311,26 @@ function renderFeDiagram(fe, ti, st) {
 		])
 	]);
 
+	// EIP93 crypto engine: its interrupts over the last refresh interval (it
+	// has no counters of its own) and the AES-GCM keys mihomo holds on it.
+	var ep = fe.eip93 || {};
+	var ew = ep.loaded ? recentWindow('eip93', { irq: ep.irq }, false) : null;
+	var epActive = !!(ew && ew.delta.irq > 0);
+	var eipCard = E('div', { 'class': 'airoha-npu-card' + (epActive ? ' airoha-npu-card-active' : '') }, [
+		E('div', { 'style': 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px' }, [
+			E('span', { 'class': 'airoha-npu-title' }, 'EIP93'),
+			E('span', { 'class': 'airoha-npu-chip ' + (epActive ? 'airoha-npu-chip-on' : 'airoha-npu-chip-off') },
+				!ep.loaded ? _('Not loaded') : !ew ? '-' : epActive ? _('Active') : _('Idle'))
+		]),
+		E('div', { 'class': 'airoha-npu-label', 'style': 'margin-bottom:4px' }, _('Crypto engine')),
+		E('div', { 'style': 'display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px' }, [
+			E('span', { 'class': 'airoha-npu-muted' }, _('Interrupts')),
+			E('span', { 'class': 'airoha-npu-text', 'style': 'text-align:right' }, fmtRate(ew, 'irq')),
+			E('span', { 'class': 'airoha-npu-muted' }, _('AES-GCM keys (mihomo)')),
+			E('span', { 'class': 'airoha-npu-text', 'style': 'text-align:right' }, ep.loaded ? String(ep.keys || 0) : '-')
+		])
+	]);
+
 	// PPE engines with flow count
 	var ppeCard = E('div', { 'class': 'airoha-npu-card airoha-npu-card-active' }, [
 		E('div', { 'style': 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px' }, [
@@ -372,10 +392,11 @@ function renderFeDiagram(fe, ti, st) {
 			cdmCard('cdm2', 'CDM2', _('CPU DMA 2'), 'P5'),
 			cdm4WiFi
 		]),
-		// Row 3: PPE + NPU
+		// Row 3: PPE + NPU + EIP93
 		E('div', { 'class': 'airoha-npu-grid' }, [
 			ppeCard,
-			npuCard
+			npuCard,
+			eipCard
 		]),
 		// PSE port grid
 		E('div', { 'class': 'airoha-npu-text', 'style': 'font-size:12px;font-weight:600;margin-bottom:6px' }, _('PSE Port Queue Status')),

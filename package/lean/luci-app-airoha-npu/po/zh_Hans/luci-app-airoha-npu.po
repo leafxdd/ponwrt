@@ -32,6 +32,10 @@ msgstr "%s/秒"
 msgid "8x RISC-V via PCIe RAM"
 msgstr "8 个 RISC-V 核心，通过 PCIe RAM 通信"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "AES-GCM keys (mihomo)"
+msgstr "AES-GCM 密钥（mihomo）"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:503
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:538
@@ -111,6 +115,10 @@ msgstr "无法设置调频策略：%s"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:369
 msgid "Could not set the maximum frequency: %s"
 msgstr "无法设置最高频率：%s"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Crypto engine"
+msgstr "加解密引擎"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:488
 msgid "Current Frequency"
@@ -193,6 +201,10 @@ msgstr "索引"
 msgid "Internal switch"
 msgstr "内置交换机"
 
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Interrupts"
+msgstr "中断"
+
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:215
 msgid "Manages:"
 msgstr "管理："
@@ -233,6 +245,10 @@ msgstr "未运行"
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:421
 msgid "Not available: unrecognised SoC"
 msgstr "不可用：无法识别 SoC 型号"
+
+#: htdocs/luci-static/resources/view/airoha_npu/status.js
+msgid "Not loaded"
+msgstr "未加载"
 
 #: feeds/luci/applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:211
 msgid "Off"

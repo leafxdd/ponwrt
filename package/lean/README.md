@@ -60,6 +60,15 @@ was based on the same project's 1.0.1. Local changes:
   read `/proc/net/dev`. The cards are labelled for AN7581 boards (internal
   switch, PON, SerDes port) plus the interface name, instead of upstream's
   labels for another board.
+- An EIP93 card. The engine and its driver keep no statistics, and 6.18
+  has no crypto operation counters, so the card shows the engine's
+  interrupt rate over the same interval (the driver drains several results
+  per interrupt, so this is activity, not an operation count) and the
+  AES-GCM keys mihomo holds on it: the references to the
+  `gcm_base(ctr(aes-eip93),...)` instance in `/proc/crypto` beyond the one
+  its registration holds. mihomo binds one AF_ALG transform per key, up to
+  128, and releases it when Go collects the cipher, so the count trails
+  closed connections.
 - The page refreshes at LuCI's interval (`luci.main.pollinterval`, 5 s by
   default) instead of a fixed 5 s.
 - README without the screenshots.
@@ -120,7 +129,9 @@ private overlay that hands AES-CTR to the EIP93 engine through AF_ALG and
 falls back to software whenever that fails. It needs the EIP93 driver and
 the AF_ALG, GCM, GHASH and CTR modules, which `configs/xg-040g-md-qwrt.config`
 selects; QWRT's `kmod-crypto-hw-airoha-eip93` is `kmod-crypto-hw-eip93`
-here. Set `MIHOMO_EIP93=off` in mihomo's environment to turn it off.
+here. Set `MIHOMO_EIP93=off` in mihomo's environment to turn it off. The
+EIP93 card on the NPU page shows whether the engine is working and how
+many keys mihomo holds on it.
 
 SSR-Plus runs `/usr/bin/mihomo` itself. OpenClash runs
 `/etc/openclash/core/clash_meta`, normally its own download without the
