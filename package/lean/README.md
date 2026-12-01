@@ -58,6 +58,16 @@ The page reads and programs the CPU PLL through `devmem`, which
 busybox `devmem` applet). An overclock lasts until the next reboot, governor
 change or thermal trip: the last two make the firmware reprogram the PLL.
 
+The page's governor list is what the kernel offers. On AN7581 the default
+is schedutil (`target/linux/airoha/an7581/config-6.18`, as on filogic and
+rockchip), which follows the scheduler's load signal and can change the
+frequency about every 1.5 ms. ondemand, the previous default, samples idle
+time every 20 ms at HZ=100. `CONFIG_IRQ_TIME_ACCOUNTING` lets schedutil see
+time spent in interrupts and softirqs, where the CPU forwards the packets
+the PPE does not; without it that time is invisible to the load signal.
+ondemand, conservative, performance, powersave and userspace stay
+available. A change on the page lasts until the next reboot.
+
 ## luci-app-xupnpd
 
 From [jarod360/luci-app-xupnpd](https://github.com/jarod360/luci-app-xupnpd)
