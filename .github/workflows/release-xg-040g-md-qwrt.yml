@@ -9,9 +9,9 @@ on:
         required: true
         type: string
       prerelease:
-        description: Mark as prerelease
+        description: Mark as prerelease (for test builds)
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
