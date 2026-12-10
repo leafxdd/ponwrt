@@ -9,7 +9,7 @@ LuCI packages from [coolsnowwolf/luci](https://github.com/coolsnowwolf/luci)
 | Package | Upstream path and commit | Local changes |
 |---|---|---|
 | luci-app-turboacc | `applications/luci-app-turboacc` at `2fa3f68a78e875fee86d9f9d55e38641834db225`; Lean removed the app in `c27505b8d75e577a14f8af8653b6f063c551b1f8`, so this copy is kept as is | `luci.mk` include path; firewall4/nftables flow offloading only (drop iptables, fast-classifier and shortcut-fe engines); depend on `luci-lua-runtime` and `luci-lib-jsonc` for the Lua rpcd backend; detect `nft_flow_offload.ko` and `nft_fullcone.ko`; fullcone mode 2 (Broadcom) sets firewall4's `brcm_fullcone`, see below |
-| luci-theme-design | `themes/luci-theme-design` at `0a2c71f21339b644a40af6a85c428b7208f6705f` | `luci.mk` include path |
+| luci-theme-design | `themes/luci-theme-design` at `14fa4bf23d900ee7dec84a9119cf2a125610d3fc` | `luci.mk` include path |
 
 turboacc enables hardware flow offloading on Airoha, so the PPE forwards
 established flows without the CPU. Packet steering (Network → Interfaces →
