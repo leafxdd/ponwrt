@@ -27,6 +27,9 @@ was based on the same project's 1.0.1. Local changes:
 
 - A `zh_Hans` translation, as upstream only ships Spanish. Strings that still
   match keep the wording of Lean's translation.
+- The Spanish translation takes upstream's translations as of `561263e`
+  (2026-11-27; upstream changed only translations after `14521b84`) for
+  every string the page still uses unchanged.
 - `setOverclock` only accepts a plain decimal number. Upstream's range check
   uses `test`, which fails on anything else and so lets it through: `abc`
   then programs a PCW of 0 (0 MHz, which would stop the CPU clock) and
