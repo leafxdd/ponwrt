@@ -184,10 +184,12 @@ directory:
 
 | Path | Source |
 |---|---|
-| `target/linux/generic/hack-6.18/982-add-bcm-fullconenat-support.patch`, `983-add-bcm-fullconenat-to-nft.patch`, `985-netfilter-bcm-fullcone-reserve-expectation-early.patch` | Lean, unchanged |
+| `target/linux/generic/hack-6.18/983-add-bcm-fullconenat-to-nft.patch`, `985-netfilter-bcm-fullcone-reserve-expectation-early.patch` | Lean, unchanged |
+| `target/linux/generic/hack-6.18/982-add-bcm-fullconenat-support.patch` | Lean's, refreshed for 6.18.66, and the fullcone path zeroes the whole `nf_nat_range2` as 6.18.66 does for the plain one (upstream `d1bb235aa409`): the range inherits the rule's flags, so `base_proto` must not be left uninitialised |
 | `target/linux/generic/hack-6.18/986-netfilter-bcm-fullcone-do-not-unregister-helper.patch` | local: 982 unregisters a helper that was never registered, which crashes when `nft_masq` is unloaded |
 | `package/libs/libnftnl/patches/002-libnftnl-add-masquerade-fullcone-flag.patch`, `package/network/utils/nftables/patches/103-nftables-add-masquerade-fullcone-flag.patch`, `104-fix-fullcone-json-parsing.patch` | Lean's, refreshed for libnftnl 1.3.2 and nftables 1.1.7, where 103's scanner hunk now sits on the `<*>` keyword rules; 104 also fixes a crash parsing JSON `redirect` statements |
 | `package/network/config/firewall4/patches/002-firewall4-add-brcm-fullcone-mode.patch` | Lean's, but selected with `brcm_fullcone '1'` next to `fullcone '1'` (Lean's `fullcone '2'` also works), because LuCI's firewall page shows fullcone as a checkbox and would reset `2` to off |
+| `package/network/config/firewall4/patches/003-firewall4-define-fullcone-for-ipv6-masquerading.patch` | Lean's `007-fix-ipv6-masquerade-fullcone-argument.patch` (coolsnowwolf/lede `d56e7fe`): 002 makes the masquerade template read `fullcone`, and fw4 renders in strict mode, so a zone with `masq6` and without `fullcone6` failed to load |
 | `package/kernel/linux/files/sysctl-nf-conntrack.conf` | `nf_conntrack_expect_max=16384`, as in Lean's tree |
 
 The kernel puts a `BCM-NAT` helper on the first conntrack of each IPv4 UDP
@@ -202,4 +204,9 @@ mapping and keeps the mapping open through a conntrack expectation:
 
 Tested on an XG-040G-MD, and in User-Mode Linux built from the same 6.18.52
 kernel with these patches. On 6.18.55 the kernel patches apply unchanged,
-and nft 1.1.7 emits `masq fullcone 1` for `masquerade fullcone`.
+and nft 1.1.7 emits `masq fullcone 1` for `masquerade fullcone`. On 6.18.66
+982 needed a refresh; 983, 985 and 986 apply unchanged.
+
+Lean's tree also has `984-netfilter-reserve-unconfirmed-nat-tuples.patch`,
+which is not taken: it is not part of the fullcone mode, and it serialises
+the NAT tuple selection of every new connection behind a global lock.
