@@ -120,11 +120,11 @@ precedence over feeds, so `./scripts/feeds install -a` skips the feed copy.
 ## mihomo
 
 Copied from [fw876/helloworld](https://github.com/fw876/helloworld)
-(commit `a8ae1e4a7e0a8753cbfcca83d7f4bb2356d87014`, mihomo 1.19.34) with upx
-taken from `$(STAGING_DIR_HOSTPKG)`, where the packages feed installs it
-(Lean's tree builds upx under `tools/`). Packages in `package/` take
-precedence over feeds, so `./scripts/feeds install -a` skips the helloworld
-copy.
+(commit `a8ae1e4a7e0a8753cbfcca83d7f4bb2356d87014`), updated here to mihomo
+1.19.36, with upx taken from `$(STAGING_DIR_HOSTPKG)`, where the packages
+feed installs it (Lean's tree builds upx under `tools/`). Packages in
+`package/` take precedence over feeds, so `./scripts/feeds install -a`
+skips the helloworld copy.
 
 helloworld's copy carries Lean's AN7581 EIP93 patch (`patches/` and
 `README.eip93.md`, both unchanged): arm64 builds compile Go's AES-GCM with a
@@ -148,7 +148,7 @@ OpenClash's own core.
 Between firmware releases, `.github/workflows/mihomo-eip93.yml` runs daily.
 When MetaCubeX/mihomo has a release not yet published here, it applies
 the patches from helloworld's `mihomo/` at its current commit and builds
-linux/arm64 with Go 1.27.4 (keep `GO_VERSION` in step with `lang/golang`),
+linux/arm64 with Go 1.27.5 (keep `GO_VERSION` in step with `lang/golang`),
 `with_gvisor` and the overlay. It runs the overlay's gate and fallback
 tests under qemu, then publishes the `mihomo-eip93` release:
 `clash-linux-arm64.tar.gz` (UPX, OpenClash's core format),
@@ -168,12 +168,11 @@ off OpenClash's own core auto-update, which would install its download
 over it.
 
 There is no prebuilt source tarball on the mirrors, so the build packs one
-from a git checkout. Building as root keeps the group-write bits
-`git archive` sets, which changes the tarball, and `PKG_MIRROR_HASH` then
-fails to match. Build as a regular user, as CI does.
+from a git checkout. The tarball is the same whether or not the build runs
+as root.
 
-To update, copy `PKG_VERSION` and `PKG_MIRROR_HASH` from helloworld, or
-refresh the hash as a regular user:
+To update, set `PKG_VERSION`, check that the patch still applies, and
+refresh the hash:
 
     make package/lean/mihomo/download PKG_MIRROR_HASH=skip
     make package/lean/mihomo/check FIXUP=1

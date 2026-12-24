@@ -32,7 +32,7 @@ env:
   RELEASE_TAG: mihomo-eip93
   # Keep in step with lang/golang in the packages feed: the overlay generator
   # refuses a Go source layout it does not know.
-  GO_VERSION: 1.27.4
+  GO_VERSION: 1.27.5
 
 jobs:
   build:
