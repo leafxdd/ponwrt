@@ -2,7 +2,7 @@
 
 Patches for packages that stay in their feeds, for changes too small to
 justify a copy in `package/`. `feed-patches/<feed>/*.patch` applies to
-`feeds/<feed>` with `-p1`. The AN7581 QWRT release workflow runs
+`feeds/<feed>` with `-p1`. The release workflows run
 `./feed-patches/apply.sh` after `./scripts/feeds update -a`; run it there
 in a local build too. A patch that is already applied is skipped, and one
 that no longer applies stops the script.
@@ -15,3 +15,11 @@ that no longer applies stops the script.
 file page carries the whole config in two text areas, so with a config over
 100 kB every Apply on that page failed with "the value exceeds the maximum
 allow size". The limit is the same in Lean's tree.
+
+## pon_userspace
+
+`0001-airoha-ponctl-use-the-Rust-toolchain-of-the-main-tree.patch` points
+`airoha-ponctl` at `include/rust-package.mk`. The packages feed dropped
+`lang/rust` on 2026-12-20, after ImmortalWrt had moved the Rust toolchain
+into the main tree, and without it the package has no build rules and the
+image has no `ponctl`. Drop the patch once pbs05's feed makes the change.

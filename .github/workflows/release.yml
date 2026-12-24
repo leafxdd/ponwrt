@@ -69,6 +69,7 @@ jobs:
       - name: Install feeds
         run: |
           ./scripts/feeds update -a
+          ./feed-patches/apply.sh
           ./scripts/feeds install -a
 
       - name: Load repository signing key
