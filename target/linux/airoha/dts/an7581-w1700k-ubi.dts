@@ -107,7 +107,6 @@
 	pinctrl-0 = <&hsuart_pins>;
 };
 
-/* The wireless PCIe link negotiates Gen2 when the root port advertises it. */
 &pcie0 {
 	max-link-speed = <2>;
 };
