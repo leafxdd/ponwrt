@@ -10,11 +10,13 @@ plus the extended ONU model (16) from CTC 3.0 on, as before.
 On a China Telecom 10G-EPON line, a FiberHome HG5585F CT registers with
 the seller's firmware, whose agent predates 10f4a9e and so sends the CTC
 layout. With the 8-byte version the same unit registers and is then
-deregistered and denied, as is a Nokia XG-040G-TF. The ONU SN is the
-likeliest difference; this is not confirmed yet.
+deregistered and denied, as is a Nokia XG-040G-TF. With the CTC layout
+the line stays registered and PPPoE comes up.
 
 - Report the CTC layout again. `option onu_sn_format 'serial'` in the
   oam section keeps the 8-byte serial number for OLTs that want it.
+  Upstream's opt-in `huawei_compat` and `identity_block` (080cd9a) still
+  take precedence over both.
 - An unset vendor ID follows the vendor bytes of the serial number the
   line registers with, instead of OWRT. A configured one still wins.
 - Read the active serial number for every OAMPDU instead of once at
@@ -55,7 +57,7 @@ diff -ruN a/src/oam/config.rs b/src/oam/config.rs
      pub model: Vec<u8>,
      pub equipment_id: Vec<u8>,
      pub hardware_version: Vec<u8>,
-@@ -29,6 +45,8 @@
+@@ -42,6 +58,8 @@
              ctc_oui: [0x11, 0x11, 0x11],
              ctc_versions: vec![0x21, 0x30],
              vendor_id: b"OWRT".to_vec(),
@@ -64,7 +66,7 @@ diff -ruN a/src/oam/config.rs b/src/oam/config.rs
              model: b"AN75".to_vec(),
              equipment_id: b"AN75".to_vec(),
              hardware_version: b"AN7581".to_vec(),
-@@ -75,6 +93,24 @@
+@@ -94,6 +112,24 @@
                  *destination = value.as_bytes().to_vec();
              }
          }
@@ -89,7 +91,7 @@ diff -ruN a/src/oam/config.rs b/src/oam/config.rs
          if let Some(value) = section
              .option("chipset_id")
              .filter(|value| !value.is_empty())
-@@ -122,6 +158,30 @@
+@@ -165,6 +201,30 @@
          serial[4..].copy_from_slice(&source_mac[2..]);
          serial
      }
@@ -120,9 +122,9 @@ diff -ruN a/src/oam/config.rs b/src/oam/config.rs
  }
  
  pub fn fixed_width(value: &[u8], width: usize) -> Vec<u8> {
-@@ -262,4 +322,75 @@
-             *b"OWRT\x22\x33\x44\x55"
-         );
+@@ -338,4 +398,75 @@
+         assert_eq!(oam.auth_info, [0x31, 0x4c, 0x7e, 0x0d, 0x19, 0xc8, 0x3f, 0x67, 0x00, 0x37]);
+         assert_eq!(oam.identity_block.unwrap(), [1; 54]);
      }
 +
 +    fn parse_oam(options: &str) -> io::Result<OamConfig> {
@@ -201,30 +203,29 @@ diff -ruN a/src/oam/ctc.rs b/src/oam/ctc.rs
 +++ b/src/oam/ctc.rs
 @@ -2,7 +2,7 @@
  
- use std::collections::BTreeSet;
+ use std::collections::{BTreeMap, BTreeSet};
  
 -use super::config::{fixed_width, fixed_width_right, OamConfig};
 +use super::config::{fixed_width, fixed_width_right, OamConfig, OnuSnFormat};
  use crate::wire::{Reader, Writer};
  
  const INFO_TYPE_ORGANIZATION_SPECIFIC: u8 = 0xfe;
-@@ -468,7 +468,12 @@
-         }
- 
-         match leaf {
--            LEAF_ONU_SN if object.is_none() => Ok(config.onu_serial(source_mac).to_vec()),
-+            LEAF_ONU_SN if object.is_none() => Ok(match config.onu_sn_format {
-+                OnuSnFormat::Ctc => {
-+                    config.ctc_onu_sn(source_mac, self.selected_version.unwrap_or(0) >= 0x30)
-+                }
-+                OnuSnFormat::Serial => config.onu_serial(source_mac).to_vec(),
-+            }),
-             LEAF_FIRMWARE_VERSION if object.is_none() => {
-                 Ok(config.firmware_version.iter().copied().take(127).collect())
-             }
-@@ -706,4 +711,33 @@
-         );
-         assert_eq!(session.unsupported_requests, 1);
+@@ -516,7 +516,11 @@
+                     return Ok(block.to_vec());
+                 }
+                 if !config.huawei_compat {
+-                    return Ok(config.onu_serial(source_mac).to_vec());
++                    return Ok(match config.onu_sn_format {
++                        OnuSnFormat::Ctc => config
++                            .ctc_onu_sn(source_mac, self.selected_version.unwrap_or(0) >= 0x30),
++                        OnuSnFormat::Serial => config.onu_serial(source_mac).to_vec(),
++                    });
+                 }
+                 // Huawei CTC OLTs expect the 54-byte identity block:
+                 // SN(8) MAC(6) pad(2) HW(6) pad(3) SW(13) pad(2) region(14).
+@@ -914,4 +918,33 @@
+         assert_eq!(&value[25..38], b"V3R016C10S135");
+         assert_eq!(&value[40..54], b"TEST_REGION_01");
      }
 +
 +    #[test]
@@ -267,7 +268,7 @@ diff -ruN a/src/oam/mod.rs b/src/oam/mod.rs
      let socket = PacketSocket::open(interface)?;
      let service_ready = parent_xpon_attribute(interface, "service_ready")?;
      publish_service_ready(service_ready.as_deref(), false);
-@@ -78,6 +77,9 @@
+@@ -79,6 +78,9 @@
              }
          };
          status.record_rx(pdu.code);
@@ -277,7 +278,7 @@ diff -ruN a/src/oam/mod.rs b/src/oam/mod.rs
  
          let response = match pdu.code {
              CODE_INFORMATION => {
-@@ -158,6 +160,33 @@
+@@ -160,6 +162,33 @@
      }
  }
  
