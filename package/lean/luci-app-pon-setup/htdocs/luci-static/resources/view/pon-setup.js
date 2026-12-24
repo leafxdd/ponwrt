@@ -398,7 +398,7 @@ return view.extend({
 			if (reserved)
 				return [E('p', {}, _('The existing IPTV configuration will be kept.'))];
 
-			const choices = [['off', _('Disabled')]];
+			const choices = [['off', _('Disabled', 'PON setup')]];
 			if (safeBridge && ports.length > 1)
 				choices.push(['dedicated', _('Dedicated IPTV port')]);
 			if (ports.length && (!bridge || safeBridge))
@@ -430,7 +430,7 @@ return view.extend({
 				[_('Internet'), (values.proto === 'pppoe' ? 'PPPoE' : _('IPoE (DHCP)')) + ' · ' + wanDevice()]
 			];
 			if (values.iptv === 'off' || values.iptv === 'keep') {
-				summary.push([_('IPTV'), values.iptv === 'off' ? _('Disabled') : _('Keep current IPTV configuration')]);
+				summary.push([_('IPTV'), values.iptv === 'off' ? _('Disabled', 'PON setup') : _('Keep current IPTV configuration')]);
 			} else {
 				summary.push([_('IPTV'), values.port + ' · ' + (values.iptv === 'shared' ?
 					_('Internet and IPTV on one cable') : _('Dedicated IPTV port'))]);
@@ -552,7 +552,7 @@ return view.extend({
 				'type': 'button', 'class': 'btn cbi-button',
 				'disabled': step === 0 ? '' : null,
 				'click': () => { read(); step--; draw(); }
-			}, _('Back'));
+			}, _('Back', 'PON setup'));
 			const next = E('button', {
 				'type': 'button', 'class': 'btn cbi-button cbi-button-positive',
 				'click': ui.createHandlerFn(null, async () => {
@@ -573,7 +573,7 @@ return view.extend({
 						}
 					}
 				})
-			}, step === 3 ? _('Save & Apply') : _('Next'));
+			}, step === 3 ? _('Save & Apply') : _('Next', 'PON setup'));
 			L.dom.content(panel, [
 				E('h3', {}, _('%d of %d · %s').format(step + 1, titles.length, titles[step])),
 				...content, feedback,

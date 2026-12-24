@@ -125,6 +125,9 @@ for the next time the interface goes up. Local changes:
   for the Internet connection, where they could not work.
 - The first step says when the line is already registered, or when the OLT
   rejected the LOID.
+- Next, Back and Disabled have a translation context. LuCI merges the
+  catalogues of all packages, and another one's wording for Next replaced the
+  wizard's.
 
 ## luci-app-xupnpd
 

@@ -20,6 +20,7 @@ msgstr "自动（板卡默认）"
 msgid "Automatic uses this board’s driver default (%s)."
 msgstr "自动使用当前板卡的驱动默认制式（%s）。"
 
+msgctxt "PON setup"
 msgid "Back"
 msgstr "上一步"
 
@@ -35,6 +36,7 @@ msgstr "上网方式"
 msgid "Dedicated IPTV port"
 msgstr "IPTV 专用网口"
 
+msgctxt "PON setup"
 msgid "Disabled"
 msgstr "关闭"
 
@@ -101,6 +103,7 @@ msgstr "留空时沿用 IPTV 上联 VLAN 编号。"
 msgid "Leave blank to use the board default."
 msgstr "留空使用板卡默认值。"
 
+msgctxt "PON setup"
 msgid "Next"
 msgstr "下一步"
 
