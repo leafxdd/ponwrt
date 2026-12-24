@@ -91,6 +91,41 @@ the PPE does not; without it that time is invisible to the load signal.
 ondemand, conservative, performance, powersave and userspace stay
 available. A change on the page lasts until the next reboot.
 
+## luci-app-pon-setup
+
+Lean's setup wizard, copied from
+[coolsnowwolf/packages](https://github.com/coolsnowwolf/packages)
+(`pon/luci-app-pon-setup` 0.1.0-10 at
+`3db398fd54bf8941d6bdaa25cbcf9dd7fe5217e9`, Apache-2.0). Four steps on
+Network → PON Setup Wizard cover what otherwise takes three pages: PON
+registration, the PPPoE or DHCP WAN with its VLAN, and IPTV on a LAN port of
+its own or tagged on the cable of a LAN port. It writes the same `pon` and
+`network` options as the PON and Interfaces pages, so either can be used
+later. For IPTV with a separate multicast VLAN, a hotplug script adds tc
+filters that let only IPv4 multicast in from that VLAN and nothing out.
+
+An IPTV setup made on the IPTV page (luci-app-iptv) is kept. That page also
+has the choice of the VLAN that carries IGMP, which the wizard always sends
+in the upstream VLAN. To move from the wizard's IPTV to that page, turn it
+off in the wizard first: both need a VLAN device for the same VLAN, and the
+kernel allows one.
+
+While the package is installed, a saved change to `pon`, also one made on the
+PON page, restarts the line at once. Without it a new mode or identity waits
+for the next time the interface goes up. Local changes:
+
+- The VLANs the OLT set up on the line are offered as buttons below each VLAN
+  field, taken from `pondctl status`. The page says so when the line is not
+  registered yet or the OLT listed none.
+- GPON is not offered. `kmod-airoha-xpon` has no GPON MAC, although the
+  device tree names its registers, which is what upstream looks at.
+- A VLAN device made by hand on the PON interface is recognised under any
+  name and stays the WAN device while its VLAN is selected.
+- While the IPTV page is in use, the wizard links to it and refuses its VLANs
+  for the Internet connection, where they could not work.
+- The first step says when the line is already registered, or when the OLT
+  rejected the LOID.
+
 ## luci-app-xupnpd
 
 From [jarod360/luci-app-xupnpd](https://github.com/jarod360/luci-app-xupnpd)
