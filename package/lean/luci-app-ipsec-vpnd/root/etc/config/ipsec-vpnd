@@ -1,0 +1,4 @@
+
+config ipsec-vpnd 'server'
+	option enabled '0'
+	option network '192.168.200.0/24'

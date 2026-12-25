@@ -16,10 +16,6 @@ bit behind on the overflow path.
 
 Co-authored-by: Eric Woudstra <ericwouds@gmail.com>
 Signed-off-by: Bohdan Chubuk <chbgdn@gmail.com>
-Refreshed for 6.18.66, where the stable backport of the bridge fix
-uses BR_VLFLAG_TAGGING_BY_SWITCHDEV to pick DEV_PATH_BR_VLAN_UNTAG_HW:
-pick DEV_PATH_BR_VLAN_KEEP_HW on the same flag, as Lean's copy does.
-
 ---
  include/linux/netdevice.h          |  1 +
  net/bridge/br_device.c             |  1 +
@@ -49,7 +45,7 @@ pick DEV_PATH_BR_VLAN_KEEP_HW on the same flag, as Lean's copy does.
  	}
 --- a/net/bridge/br_vlan.c
 +++ b/net/bridge/br_vlan.c
-@@ -1491,12 +1491,17 @@ int br_vlan_fill_forward_path_mode(struc
+@@ -1489,12 +1489,17 @@ int br_vlan_fill_forward_path_mode(struc
  	if (!(v->flags & BRIDGE_VLAN_INFO_UNTAGGED))
  		return 0;
  

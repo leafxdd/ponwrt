@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+
+pon_default_mode() {
+	local device="$1" mode arg
+
+	mode="$(tr -d '\000' 2>/dev/null <"/sys/class/net/$device/xpon/of_node/airoha,default-line-mode")"
+	for arg in $(cat /proc/cmdline); do
+		case "$arg" in xpon.mode=*) mode="${arg#*=}" ;; esac
+	done
+	printf '%s\n' "${mode:-xgpon}"
+}
+
+[ "${0##*/}" = "pon-setup-modes" ] || return 0
+
+case "$1" in ''|*[!a-zA-Z0-9_.-]*|.|..) exit 1 ;; esac
+[ -d "/sys/class/net/$1/xpon" ] || exit 1
+# A second line reading "gpon" would offer GPON. kmod-airoha-xpon has no
+# GPON MAC, although the device tree names its registers.
+pon_default_mode "$1"

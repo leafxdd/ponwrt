@@ -91,6 +91,92 @@ the PPE does not; without it that time is invisible to the load signal.
 ondemand, conservative, performance, powersave and userspace stay
 available. A change on the page lasts until the next reboot.
 
+## luci-app-pon-setup
+
+Lean's setup wizard, copied from
+[coolsnowwolf/packages](https://github.com/coolsnowwolf/packages)
+(`pon/luci-app-pon-setup` 0.1.0-10 at
+`3db398fd54bf8941d6bdaa25cbcf9dd7fe5217e9`, Apache-2.0). Four steps on
+Network → PON Setup Wizard cover what otherwise takes three pages: PON
+registration, the PPPoE or DHCP WAN with its VLAN, and IPTV on a LAN port of
+its own or tagged on the cable of a LAN port. It writes the same `pon` and
+`network` options as the PON and Interfaces pages, so either can be used
+later. For IPTV with a separate multicast VLAN, a hotplug script adds tc
+filters that let only IPv4 multicast in from that VLAN and nothing out.
+
+An IPTV setup made on the IPTV page (luci-app-iptv) is kept. That page also
+has the choice of the VLAN that carries IGMP, which the wizard always sends
+in the upstream VLAN. To move from the wizard's IPTV to that page, turn it
+off in the wizard first: both need a VLAN device for the same VLAN, and the
+kernel allows one.
+
+While the package is installed, a saved change to `pon`, also one made on the
+PON page, restarts the line at once. Without it a new mode or identity waits
+for the next time the interface goes up. Local changes:
+
+- The VLANs the OLT set up on the line are offered as buttons below each VLAN
+  field, taken from `pondctl status`. The page says so when the line is not
+  registered yet or the OLT listed none.
+- GPON is not offered. `kmod-airoha-xpon` has no GPON MAC, although the
+  device tree names its registers, which is what upstream looks at.
+- A VLAN device made by hand on the PON interface is recognised under any
+  name and stays the WAN device while its VLAN is selected.
+- While the IPTV page is in use, the wizard links to it and refuses its VLANs
+  for the Internet connection, where they could not work.
+- The first step says when the line is already registered, or when the OLT
+  rejected the LOID.
+- Next, Back and Disabled have a translation context. LuCI merges the
+  catalogues of all packages, and another one's wording for Next replaced the
+  wizard's.
+
+## luci-app-openvpn-server
+
+VPN → OpenVPN server, after the page in
+[coolsnowwolf/luci](https://github.com/coolsnowwolf/luci)
+(`applications/luci-app-openvpn-server` 3.0.1-4 at
+`461f33c9504c9677d234793b0c8a8c2d7727ff44`, Apache-2.0). That package, like
+the one in ImmortalWrt's LuCI feed, fills `/etc/config/openvpn` for
+`/etc/init.d/openvpn`, which the packages feed dropped with OpenVPN 2.7. What
+is left there is a netifd protocol (luci-proto-openvpn) that treats every
+tunnel as an uplink: right for connecting the router to another server, wrong
+for serving clients. So this copy keeps the idea of Lean's page and brings a
+service of its own:
+
+- `/etc/init.d/openvpn-server` runs one server on `ovpns0` with the kernel's
+  data path. ChaCha20-Poly1305 comes first, as the CPU has no AES
+  instructions.
+- The firewall zone, its forwardings and the open port belong to the running
+  service (procd's `firewall` data), so they are gone when it is off and
+  `/etc/config/firewall` stays as it is.
+- `openssl` makes the keys on the first start or the first download, instead
+  of easy-rsa. All devices share one client certificate. The CA's key is not
+  kept; "Replace the keys" makes a new set and locks out all old profiles.
+- The browser builds the profile from the form, so it matches what the page
+  shows. The page warns when the WAN address is private or carrier-grade NAT.
+
+## luci-app-ipsec-vpnd
+
+VPN → IPsec VPN server, after the page in
+[immortalwrt/luci](https://github.com/immortalwrt/luci)
+(`applications/luci-app-ipsec-vpnd` at
+`d350e7c51abb1a82488bc9c90ba65e4c5604e8b9`, GPL-3.0-only). That package writes
+`/etc/ipsec.conf` for the `ipsec` starter, which strongSwan 6 in the packages
+feed no longer has, and encrypts in user space. Here:
+
+- The service writes `/var/ipsec-vpnd.conf`, which `/etc/swanctl/conf.d`
+  includes. Connections of the user's own in `/etc/config/ipsec` keep
+  working next to it; without any, strongSwan only runs while the server is
+  on.
+- IKEv2 with the pre-shared key for Android 12 and later, besides IKEv1 with
+  the key and an account for iPhones, Macs and older Android.
+- The kernel encrypts, on the xfrm interface `ipsec0`. ChaCha20-Poly1305 comes
+  first where the client knows it.
+- The firewall zone and ports 500 and 4500 belong to the running service, as
+  above.
+
+IPsec does not use the EIP93 engine, see
+`target/linux/airoha/patches-6.18/981-xfrm-only-use-synchronous-crypto-for-AH-and-ESP.patch`.
+
 ## luci-app-xupnpd
 
 From [jarod360/luci-app-xupnpd](https://github.com/jarod360/luci-app-xupnpd)
@@ -120,11 +206,11 @@ precedence over feeds, so `./scripts/feeds install -a` skips the feed copy.
 ## mihomo
 
 Copied from [fw876/helloworld](https://github.com/fw876/helloworld)
-(commit `a8ae1e4a7e0a8753cbfcca83d7f4bb2356d87014`, mihomo 1.19.34) with upx
-taken from `$(STAGING_DIR_HOSTPKG)`, where the packages feed installs it
-(Lean's tree builds upx under `tools/`). Packages in `package/` take
-precedence over feeds, so `./scripts/feeds install -a` skips the helloworld
-copy.
+(commit `a8ae1e4a7e0a8753cbfcca83d7f4bb2356d87014`), updated here to mihomo
+1.19.36, with upx taken from `$(STAGING_DIR_HOSTPKG)`, where the packages
+feed installs it (Lean's tree builds upx under `tools/`). Packages in
+`package/` take precedence over feeds, so `./scripts/feeds install -a`
+skips the helloworld copy.
 
 helloworld's copy carries Lean's AN7581 EIP93 patch (`patches/` and
 `README.eip93.md`, both unchanged): arm64 builds compile Go's AES-GCM with a
@@ -148,7 +234,7 @@ OpenClash's own core.
 Between firmware releases, `.github/workflows/mihomo-eip93.yml` runs daily.
 When MetaCubeX/mihomo has a release not yet published here, it applies
 the patches from helloworld's `mihomo/` at its current commit and builds
-linux/arm64 with Go 1.27.4 (keep `GO_VERSION` in step with `lang/golang`),
+linux/arm64 with Go 1.27.5 (keep `GO_VERSION` in step with `lang/golang`),
 `with_gvisor` and the overlay. It runs the overlay's gate and fallback
 tests under qemu, then publishes the `mihomo-eip93` release:
 `clash-linux-arm64.tar.gz` (UPX, OpenClash's core format),
@@ -159,21 +245,20 @@ release, the run fails and nothing is published.
 `/usr/bin/mihomo-eip93-update` (a local addition) installs that build as
 OpenClash's Meta core. It checks both checksums and that the core reports
 the published version, replaces the core with a rename, and restarts
-OpenClash if it is running. It skips the update when the core already is
-that version and either is the firmware's own mihomo or matches the
-published checksum; `-f` installs regardless. Downloads go through
+OpenClash if it is running. It skips the update when the core is the
+firmware's own mihomo and not older, or matches the published checksum;
+`-f` installs regardless. Downloads go through
 OpenClash's GitHub accelerator when one is set, then directly. Run it by
 hand or from cron, e.g. `30 4 * * * /usr/bin/mihomo-eip93-update`. Turn
 off OpenClash's own core auto-update, which would install its download
 over it.
 
 There is no prebuilt source tarball on the mirrors, so the build packs one
-from a git checkout. Building as root keeps the group-write bits
-`git archive` sets, which changes the tarball, and `PKG_MIRROR_HASH` then
-fails to match. Build as a regular user, as CI does.
+from a git checkout. The tarball is the same whether or not the build runs
+as root.
 
-To update, copy `PKG_VERSION` and `PKG_MIRROR_HASH` from helloworld, or
-refresh the hash as a regular user:
+To update, set `PKG_VERSION`, check that the patch still applies, and
+refresh the hash:
 
     make package/lean/mihomo/download PKG_MIRROR_HASH=skip
     make package/lean/mihomo/check FIXUP=1

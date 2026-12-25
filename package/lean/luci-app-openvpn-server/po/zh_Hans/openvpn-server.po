@@ -1,0 +1,130 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Additional client options"
+msgstr "附加的客户端选项"
+
+msgid "Address of this router"
+msgstr "路由器的地址"
+
+msgid "All profiles downloaded so far stop working, and connected clients are cut off. Every device then needs the new profile."
+msgstr "之前下载的配置文件会全部失效，正在连接的客户端也会断开。之后每台设备都要换用新的配置文件。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Cannot create the keys"
+msgstr "无法生成密钥"
+
+msgid "Client network"
+msgstr "客户端网段"
+
+msgid "Client profile"
+msgstr "客户端配置文件"
+
+msgid "Clients get an address from this range. It must differ from the home network."
+msgstr "客户端从这个网段获取地址，不能和家里的内网网段相同。"
+
+msgid "Connected clients"
+msgstr "已连接的客户端"
+
+msgid "Connected for"
+msgstr "连接时长"
+
+msgid "Connected from"
+msgstr "来源地址"
+
+msgid "Connects phones and computers outside to the home network. Install the OpenVPN app on the device and open the client profile with it."
+msgstr "让外面的手机和电脑连回家里的内网。在设备上安装 OpenVPN 应用，再用它打开客户端配置文件即可。"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Encryption"
+msgstr "加密方式"
+
+msgid "Enter an IPv4 network with a prefix length from 16 to 29, such as %s"
+msgstr "请输入前缀长度为 16 到 29 的 IPv4 网段，例如 %s"
+
+msgid "Enter the address of this router first"
+msgstr "请先填写路由器的地址"
+
+msgid "From the client"
+msgstr "来自客户端"
+
+msgid "Grant access to the OpenVPN server"
+msgstr "授予访问 OpenVPN 服务器的权限"
+
+msgid "Keys"
+msgstr "密钥"
+
+msgid "No client is connected"
+msgstr "没有客户端连接"
+
+msgid "One profile serves all devices. Whoever has the file can get into the home network, so do not pass it on."
+msgstr "所有设备共用一个配置文件。拿到这个文件的人就能进入家里的内网，请勿外传。"
+
+msgid "OpenVPN options the server sends to every client, for example a route to another network behind this router."
+msgstr "服务器发给每个客户端的 OpenVPN 选项，例如通往路由器后面另一个网段的路由。"
+
+msgid "OpenVPN server"
+msgstr "OpenVPN 服务器"
+
+msgid "Otherwise clients only reach the home network through the VPN, by address, and use their own connection and DNS server for the rest."
+msgstr "不勾选时，客户端只通过 VPN 用 IP 地址访问家里的内网，其他流量和 DNS 都走自己的网络。"
+
+msgid "Port"
+msgstr "端口"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Replace the keys"
+msgstr "更换密钥"
+
+msgid "Replace them when a device with the profile is lost. All profiles downloaded so far stop working."
+msgstr "存有配置文件的设备丢失时请更换。之前下载的配置文件会全部失效。"
+
+msgid "Send all traffic through this router"
+msgstr "所有流量都经过路由器"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "TCP (for networks that block UDP)"
+msgstr "TCP（用于屏蔽 UDP 的网络）"
+
+msgid "The firewall opens it while the server runs."
+msgstr "服务器运行期间，防火墙会自动放行这个端口。"
+
+msgid "The keys are new. Download the client profile again."
+msgstr "密钥已更换，请重新下载客户端配置文件。"
+
+msgid "The provider gives this router no public IPv4 address (%s). Devices outside can reach it over IPv6 at best. Ask the provider for a public address, or use ZeroTier, which works without one."
+msgstr "运营商没有给路由器分配公网 IPv4 地址（当前是 %s），外面的设备最多只能通过 IPv6 连进来。可以向运营商申请公网地址，或者改用不需要公网地址的 ZeroTier。"
+
+msgid "The public address or DDNS name under which clients reach this router. It goes into the client profile. If empty, the current WAN address does, which can change when the router dials in again."
+msgstr "客户端用来连接路由器的公网地址或 DDNS 域名，会写进客户端配置文件。留空则使用当前的 WAN 地址，重新拨号后它可能会变。"
+
+msgid "The server is not running"
+msgstr "服务器未运行"
+
+msgid "The server is running"
+msgstr "服务器正在运行"
+
+msgid "This overlaps with the home network %s"
+msgstr "和内网网段 %s 重叠"
+
+msgid "To the client"
+msgstr "发往客户端"
+
+msgid "UDP (faster)"
+msgstr "UDP（更快）"
+
+msgid "VPN address"
+msgstr "VPN 地址"

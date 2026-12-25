@@ -1,0 +1,83 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Creates the server's CA, one certificate for the server and one for the
+# clients, and the key that hides the TLS handshake. Does nothing when they are
+# there. With "renew" it replaces them all, which locks out every old profile.
+
+DIR=/etc/openvpn-server
+FILES="ca.crt server.crt server.key client.crt client.key tls-crypt.key"
+
+complete() {
+	local file
+
+	for file in $FILES; do
+		[ -s "$DIR/$file" ] || return 1
+	done
+}
+
+new_key() {
+	openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
+		-out "$1" 2>/dev/null
+}
+
+# name, extended key usage
+new_cert() {
+	new_key "$1.key"
+	openssl req -new -config ssl.cnf -key "$1.key" -subj "/CN=$1" -out "$1.csr"
+	cat > "$1.ext" <<-EOF
+		basicConstraints = CA:FALSE
+		subjectKeyIdentifier = hash
+		authorityKeyIdentifier = keyid
+		keyUsage = digitalSignature
+		extendedKeyUsage = $2
+	EOF
+	openssl x509 -req -sha256 -days 3650 -in "$1.csr" -CA ca.crt -CAkey ca.key \
+		-CAcreateserial -extfile "$1.ext" -out "$1.crt" 2>/dev/null
+}
+
+[ "$1" != renew ] && complete && exit 0
+
+umask 077
+tmp="$(mktemp -d /tmp/openvpn-server.XXXXXX)" || exit 1
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp" || exit 1
+
+cat > ssl.cnf <<-EOF
+	[req]
+	distinguished_name = dn
+	x509_extensions = ca
+	[dn]
+	[ca]
+	basicConstraints = critical, CA:TRUE
+	subjectKeyIdentifier = hash
+	keyUsage = critical, keyCertSign, cRLSign
+EOF
+
+# The CA's own key is not kept: nobody can issue another certificate with a
+# copy of the router's settings.
+new_key ca.key
+openssl req -new -x509 -sha256 -days 3650 -config ssl.cnf -key ca.key \
+	-subj "/CN=OpenVPN server" -out ca.crt
+new_cert server serverAuth
+new_cert client clientAuth
+openvpn --genkey tls-crypt tls-crypt.key
+
+for file in $FILES; do
+	[ -s "$file" ] || {
+		logger -s -t openvpn-server -p daemon.err "Cannot create $file"
+		exit 1
+	}
+done
+
+# Copy to the flash first, so that a full one leaves the old files alone
+mkdir -p "$DIR/new" && cp $FILES "$DIR/new/" || {
+	rm -rf "$DIR/new"
+	logger -s -t openvpn-server -p daemon.err "Cannot store the new keys"
+	exit 1
+}
+mv "$DIR"/new/* "$DIR/"
+rmdir "$DIR/new"
+
+[ "$1" = renew ] && /etc/init.d/openvpn-server reload
+exit 0

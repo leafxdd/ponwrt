@@ -1,0 +1,20 @@
+{
+	"luci-app-ipsec-vpnd": {
+		"description": "Grant access to the IPsec VPN server",
+		"read": {
+			"file": {
+				"/tmp/ipsec-vpnd.conf": [ "list" ],
+				"/usr/sbin/swanctl --list-sas --pretty": [ "exec" ],
+				"/var/ipsec-vpnd.conf": [ "list" ]
+			},
+			"ubus": {
+				"file": [ "exec", "stat" ],
+				"service": [ "list" ]
+			},
+			"uci": [ "ipsec-vpnd" ]
+		},
+		"write": {
+			"uci": [ "ipsec-vpnd" ]
+		}
+	}
+}

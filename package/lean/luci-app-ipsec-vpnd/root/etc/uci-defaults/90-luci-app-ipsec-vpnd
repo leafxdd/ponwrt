@@ -1,0 +1,11 @@
+#!/bin/sh
+# strongSwan's own service would run from the first boot with nothing to do.
+# The ipsec-vpnd service starts it when it is needed. Connections that were set
+# up in /etc/config/ipsec keep it on.
+
+uci -q show ipsec | grep -qE "=(connection|remote)$" || {
+	/etc/init.d/swanctl disable
+	/etc/init.d/swanctl stop
+}
+
+exit 0

@@ -27,6 +27,11 @@ sha() {
 	sha256sum < "$1" | cut -d' ' -f1
 }
 
+# v1.19.36 -> 1019036, to compare versions
+number() {
+	echo "${1#v}" | awk -F. '{ printf "%d%03d%03d", $1, $2, $3 }'
+}
+
 [ -x /etc/init.d/openclash ] || die "OpenClash is not installed"
 
 # OpenClash's GitHub accelerator, if it is a URL prefix. jsDelivr serves
@@ -58,11 +63,17 @@ esac
 [ ${#want} -eq 64 ] || die "no checksum in version.txt"
 
 current=$("$CORE" -v 2>/dev/null | awk 'NR == 1 { print $3 }')
-if [ "$force" = 0 ] && [ "$current" = "$latest" ]; then
-	# The firmware's own mihomo carries the same patch; a core of that
-	# version from anywhere else, such as OpenClash's download, does not.
-	if [ "$(readlink -f "$CORE")" = "$(readlink -f /usr/bin/mihomo)" ] ||
-	   [ "$(sha "$CORE")" = "$want" ]; then
+if [ "$force" = 0 ]; then
+	# The firmware's own mihomo carries the same patch and can be ahead of
+	# the published build. A core from anywhere else, such as OpenClash's
+	# download, does not have the patch.
+	if [ "$(readlink -f "$CORE")" = "$(readlink -f /usr/bin/mihomo)" ] &&
+	   [ "$(number "$current")" -ge "$(number "$latest")" ]; then
+		log "OpenClash uses the firmware's EIP93 build of $current, the published one is $latest"
+		rm -rf "$WORK"
+		exit 0
+	fi
+	if [ "$(sha "$CORE" 2>/dev/null)" = "$want" ]; then
 		log "OpenClash's Meta core is already the EIP93 build of $latest"
 		rm -rf "$WORK"
 		exit 0

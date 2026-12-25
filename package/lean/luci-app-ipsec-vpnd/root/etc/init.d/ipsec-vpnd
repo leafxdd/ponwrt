@@ -1,0 +1,206 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Adds the VPN server from /etc/config/ipsec-vpnd to strongSwan, which its own
+# service, swanctl, runs. The kernel does the encryption on a tunnel interface.
+
+USE_PROCD=1
+START=89
+STOP=09
+
+CONF=/var/ipsec-vpnd.conf
+DEV=ipsec0
+IF_ID=4500
+
+# Hex keeps quotes, spaces and other characters out of the config syntax
+to_hex() {
+	printf '%s' "$1" | hexdump -ve '1/1 "%02x"'
+}
+
+add_user() {
+	local name password
+
+	config_get name "$1" name
+	config_get password "$1" password
+	[ -n "$name" ] && [ -n "$password" ] || return 0
+
+	USERS="$USERS
+	xauth-ipsec-vpnd-$1 {
+		id = \"${name//\"/}\"
+		secret = 0x$(to_hex "$password")
+	}"
+}
+
+# name, IKE version, key exchange proposals, encryption proposals
+add_connection() {
+	cat <<-EOF
+	$1 {
+		version = $2
+		proposals = $3
+		encap = yes
+		unique = never
+		dpd_delay = 60s
+		rekey_time = 0s
+		pools = ipsec-vpnd
+		if_id_in = $IF_ID
+		if_id_out = $IF_ID
+		local {
+			auth = psk
+		}
+		remote {
+			auth = psk
+		}
+	EOF
+	[ "$2" = 1 ] && cat <<-EOF
+		remote-user {
+			auth = xauth
+		}
+	EOF
+	cat <<-EOF
+		children {
+			ipsec-vpnd {
+				local_ts = 0.0.0.0/0
+				esp_proposals = $4
+				rekey_time = 0s
+				dpd_action = clear
+			}
+		}
+	}
+	EOF
+}
+
+write_config() {
+	local network psk dns
+	local IP NETMASK BROADCAST NETWORK PREFIX COUNT START END
+
+	config_get psk server psk
+	config_get network server network 192.168.200.0/24
+	config_get dns server dns
+	[ -n "$psk" ] || return 1
+
+	eval "$(ipcalc.sh "$network" 2 65534)"
+	[ -n "$START" ] || return 1
+	ADDRESS="${NETWORK%.*}.$((${NETWORK##*.} + 1))"
+
+	USERS=
+	config_foreach add_user user
+
+	(
+		umask 077
+		{
+			echo "connections {"
+			# ChaCha20 is much faster than AES on a CPU without AES
+			# instructions; iPhones only offer AES
+			add_connection ipsec-vpnd-ikev2 2 \
+				aes128-sha256-x25519-ecp256-modp3072-modp2048,aes256-sha256-x25519-ecp256-modp3072-modp2048 \
+				chacha20poly1305,aes128-sha256,aes256-sha256,aes128-sha1,aes256-sha1
+			# Old Android only knows the 1024 bit group, and cuts SHA-256
+			# to a length of its own, so SHA-1 comes first
+			[ -n "$USERS" ] && add_connection ipsec-vpnd-ikev1 1 \
+				aes256-sha256-modp2048,aes256-sha1-modp2048,aes256-sha1-modp1536,aes256-sha256-modp1024,aes256-sha1-modp1024 \
+				aes128-sha1,aes256-sha1,aes128-sha256,aes256-sha256
+			cat <<-EOF
+			}
+			pools {
+				ipsec-vpnd {
+					addrs = $START-$END
+					dns = ${dns:-$ADDRESS}
+				}
+			}
+			secrets {
+				ike-ipsec-vpnd {
+					secret = 0x$(to_hex "$psk")
+				}$USERS
+			}
+			EOF
+		} > "$CONF"
+	)
+
+	ADDRESS="$ADDRESS/$PREFIX"
+}
+
+drop_clients() {
+	local name
+
+	for name in ipsec-vpnd-ikev1 ipsec-vpnd-ikev2; do
+		swanctl --terminate --ike "$name" --force --timeout 5
+	done >/dev/null 2>&1
+}
+
+add_interface() {
+	ip link show dev "$DEV" >/dev/null 2>&1 ||
+		ip link add dev "$DEV" type xfrm if_id "$IF_ID" || return 1
+	ip addr flush dev "$DEV"
+	ip addr add "$ADDRESS" dev "$DEV" &&
+		ip link set dev "$DEV" mtu 1280 up
+}
+
+# strongSwan's service stays up if it has connections of its own
+shut_down() {
+	rm -f "$CONF"
+	if /etc/init.d/swanctl enabled; then
+		drop_clients
+		/etc/init.d/swanctl reload
+	else
+		/etc/init.d/swanctl stop
+	fi
+	ip link del dev "$DEV" 2>/dev/null
+	procd_set_config_changed firewall
+}
+
+start_service() {
+	local enabled
+
+	RUN=
+	config_load ipsec-vpnd
+	config_get_bool enabled server enabled 0
+	[ "$enabled" = 1 ] || return 0
+
+	write_config && add_interface || {
+		logger -t ipsec-vpnd -p daemon.err "Cannot start: no pre-shared key, a wrong client network or no tunnel interface"
+		return 1
+	}
+	RUN=1
+}
+
+add_rule() {
+	json_add_object ""
+	while [ $# -gt 0 ]; do
+		json_add_string "$1" "$2"
+		shift 2
+	done
+	json_close_object
+}
+
+# firewall4 takes these from the running service, so the ports are only open
+# while the server is on and /etc/config/firewall stays as it is.
+service_data() {
+	[ -n "$RUN" ] || return 0
+
+	json_add_array firewall
+	add_rule type zone name ipsec device "$DEV" \
+		input ACCEPT output ACCEPT forward ACCEPT mtu_fix 1
+	add_rule type forwarding src ipsec dest lan
+	add_rule type forwarding src ipsec dest wan
+	add_rule type forwarding src lan dest ipsec
+	add_rule type rule src wan proto udp dest_port "500 4500" target ACCEPT
+	json_close_array
+}
+
+service_started() {
+	if [ -n "$RUN" ]; then
+		drop_clients
+		/etc/init.d/swanctl reload
+		procd_set_config_changed firewall
+	elif [ -e "$CONF" ]; then
+		shut_down
+	fi
+}
+
+service_stopped() {
+	[ ! -e "$CONF" ] || shut_down
+}
+
+service_triggers() {
+	procd_add_reload_trigger ipsec-vpnd
+}

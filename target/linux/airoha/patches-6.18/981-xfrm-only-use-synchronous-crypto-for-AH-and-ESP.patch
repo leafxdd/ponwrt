@@ -1,0 +1,74 @@
+Subject: [PATCH] xfrm: only use synchronous crypto for AH and ESP
+
+IPsec packets are encrypted and decrypted in softirq context, where the EIP93
+driver must not be used: it allocates with GFP_KERNEL, waits with
+usleep_range() while its ring is full, and completes a request that fails
+before it reaches the engine a second time. As the driver registers
+authenc(hmac(*),cbc(aes)) with a high priority, ESP would pick it.
+
+Ask for synchronous implementations instead, as MACsec does. The EIP93
+driver is the only asynchronous one on these boards.
+
+---
+--- a/net/ipv4/ah4.c
++++ b/net/ipv4/ah4.c
+@@ -498,7 +498,7 @@ static int ah_init_state(struct xfrm_sta
+ 	if (!ahp)
+ 		return -ENOMEM;
+ 
+-	ahash = crypto_alloc_ahash(x->aalg->alg_name, 0, 0);
++	ahash = crypto_alloc_ahash(x->aalg->alg_name, 0, CRYPTO_ALG_ASYNC);
+ 	if (IS_ERR(ahash)) {
+ 		NL_SET_ERR_MSG(extack, "Kernel was unable to initialize cryptographic operations");
+ 		goto error;
+--- a/net/ipv4/esp4.c
++++ b/net/ipv4/esp4.c
+@@ -1008,7 +1008,7 @@ static int esp_init_aead(struct xfrm_sta
+ 		return -ENAMETOOLONG;
+ 	}
+ 
+-	aead = crypto_alloc_aead(aead_name, 0, 0);
++	aead = crypto_alloc_aead(aead_name, 0, CRYPTO_ALG_ASYNC);
+ 	err = PTR_ERR(aead);
+ 	if (IS_ERR(aead))
+ 		goto error;
+@@ -1067,7 +1067,7 @@ static int esp_init_authenc(struct xfrm_
+ 		}
+ 	}
+ 
+-	aead = crypto_alloc_aead(authenc_name, 0, 0);
++	aead = crypto_alloc_aead(authenc_name, 0, CRYPTO_ALG_ASYNC);
+ 	err = PTR_ERR(aead);
+ 	if (IS_ERR(aead)) {
+ 		NL_SET_ERR_MSG(extack, "Kernel was unable to initialize cryptographic operations");
+--- a/net/ipv6/ah6.c
++++ b/net/ipv6/ah6.c
+@@ -712,7 +712,7 @@ static int ah6_init_state(struct xfrm_st
+ 	if (!ahp)
+ 		return -ENOMEM;
+ 
+-	ahash = crypto_alloc_ahash(x->aalg->alg_name, 0, 0);
++	ahash = crypto_alloc_ahash(x->aalg->alg_name, 0, CRYPTO_ALG_ASYNC);
+ 	if (IS_ERR(ahash)) {
+ 		NL_SET_ERR_MSG(extack, "Kernel was unable to initialize cryptographic operations");
+ 		goto error;
+--- a/net/ipv6/esp6.c
++++ b/net/ipv6/esp6.c
+@@ -1045,7 +1045,7 @@ static int esp_init_aead(struct xfrm_sta
+ 		return -ENAMETOOLONG;
+ 	}
+ 
+-	aead = crypto_alloc_aead(aead_name, 0, 0);
++	aead = crypto_alloc_aead(aead_name, 0, CRYPTO_ALG_ASYNC);
+ 	err = PTR_ERR(aead);
+ 	if (IS_ERR(aead))
+ 		goto error;
+@@ -1104,7 +1104,7 @@ static int esp_init_authenc(struct xfrm_
+ 		}
+ 	}
+ 
+-	aead = crypto_alloc_aead(authenc_name, 0, 0);
++	aead = crypto_alloc_aead(authenc_name, 0, CRYPTO_ALG_ASYNC);
+ 	err = PTR_ERR(aead);
+ 	if (IS_ERR(aead)) {
+ 		NL_SET_ERR_MSG(extack, "Kernel was unable to initialize cryptographic operations");

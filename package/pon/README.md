@@ -7,9 +7,11 @@ so `./scripts/feeds install -a` skips the feed copies.
 
 ## airoha-pon-daemons
 
-`Makefile`, `README.md`, `files/` and `src/` are upstream's at commit
-`a903fcc80f4b89f9b9e59a02d3ba1fc5550819a5`, unchanged except that
-`Build/Prepare` applies `patches/` and `PKG_RELEASE` is one higher.
+`README.md`, `files/` and `src/` are upstream's at commit
+`c5c145a5dd551d78ae6384627b3257d3809ffdff`, unchanged. The `Makefile`
+differs in three ways: `Build/Prepare` applies `patches/`, `PKG_RELEASE` is
+one higher, and it uses the main tree's `include/rust-package.mk`, since
+the packages feed no longer has `lang/rust`.
 
 `patches/100-oam-report-the-ctc-onu-sn.patch` changes how EPON reports the
 CTC ONU SN attribute (branch 0xC7, leaf 0x0001):
@@ -22,6 +24,8 @@ CTC ONU SN attribute (branch 0xC7, leaf 0x0001):
   come from the `model`, `hardware_version`, `software_version` and
   `equipment_id` options of the `oam` section in `/etc/config/pon`.
   `option onu_sn_format 'serial'` there restores upstream's 8-byte value.
+  Upstream's own `huawei_compat` and `identity_block` options, both off by
+  default, take precedence and send its 54-byte block.
 - An unset `vendor_id` follows the vendor bytes of the serial number the
   line registers with instead of `OWRT`. A configured one still wins.
 - The serial number is read for every OAMPDU instead of once at start. The

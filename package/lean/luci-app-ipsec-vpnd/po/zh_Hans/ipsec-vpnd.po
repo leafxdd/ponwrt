@@ -1,0 +1,118 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Account"
+msgstr "账户"
+
+msgid "Account or identifier"
+msgstr "账户或标识符"
+
+msgid "Accounts"
+msgstr "账户"
+
+msgid "Android 12 and later: type \"IKEv2/IPSec PSK\", any name as the IPSec identifier, and the pre-shared key."
+msgstr "Android 12 及以上：类型选“IKEv2/IPSec PSK”，IPSec 标识符随便填一个名字，再填预共享密钥。"
+
+msgid "Android up to 11: type \"IPSec Xauth PSK\", the pre-shared key, and an account with its password. Leave the IPSec identifier empty."
+msgstr "Android 11 及以下：类型选“IPSec Xauth PSK”，填预共享密钥、账户和密码，IPSec 标识符留空。"
+
+msgid "Client network"
+msgstr "客户端网段"
+
+msgid "Clients get an address from this range. It must differ from the home network."
+msgstr "客户端从这个网段获取地址，不能和家里的内网网段相同。"
+
+msgid "Connected clients"
+msgstr "已连接的客户端"
+
+msgid "Connected for"
+msgstr "连接时长"
+
+msgid "Connected from"
+msgstr "来源地址"
+
+msgid "Connects phones and computers outside to the home network with the VPN client they come with. No app is needed."
+msgstr "让外面的手机和电脑用系统自带的 VPN 连回家里的内网，不需要安装应用。"
+
+msgid "DNS server for clients"
+msgstr "客户端使用的 DNS 服务器"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Enter an IPv4 network with a prefix length from 16 to 29, such as %s"
+msgstr "请输入前缀长度为 16 到 29 的 IPv4 网段，例如 %s"
+
+msgid "Every client needs it. Whoever knows it can get into the home network, so make it long."
+msgstr "每个客户端都要填。知道它的人就能进入家里的内网，请设置得长一些。"
+
+msgid "From the client"
+msgstr "来自客户端"
+
+msgid "Grant access to the IPsec VPN server"
+msgstr "授予访问 IPsec VPN 服务器的权限"
+
+msgid "IPsec VPN server"
+msgstr "IPsec VPN 服务器"
+
+msgid "If empty, clients ask this router."
+msgstr "留空则使用路由器自己。"
+
+msgid "No client is connected"
+msgstr "没有客户端连接"
+
+msgid "Only iPhone, iPad and Mac with the type \"IPSec\", and Android up to version 11, ask for an account and its password."
+msgstr "只有类型选“IPSec”的 iPhone、iPad、Mac，以及 Android 11 及以下的设备才需要账户和密码。"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Pre-shared key"
+msgstr "预共享密钥"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Settings on the device"
+msgstr "设备上的设置"
+
+msgid "The firewall opens UDP ports 500 and 4500 while the server runs."
+msgstr "服务器运行期间，防火墙会自动放行 UDP 500 和 4500 端口。"
+
+msgid "The provider gives this router no public IPv4 address (%s). Devices outside can reach it over IPv6 at best. Ask the provider for a public address, or use ZeroTier, which works without one."
+msgstr "运营商没有给路由器分配公网 IPv4 地址（当前是 %s），外面的设备最多只能通过 IPv6 连进来。可以向运营商申请公网地址，或者改用不需要公网地址的 ZeroTier。"
+
+msgid "The server address is the public address or DDNS name of this router."
+msgstr "服务器地址填路由器的公网地址或 DDNS 域名。"
+
+msgid "The server is not running"
+msgstr "服务器未运行"
+
+msgid "The server is running"
+msgstr "服务器正在运行"
+
+msgid "The server needs a pre-shared key"
+msgstr "服务器需要预共享密钥"
+
+msgid "This overlaps with the home network %s"
+msgstr "和内网网段 %s 重叠"
+
+msgid "To the client"
+msgstr "发往客户端"
+
+msgid "Use letters, digits and the characters . _ @ -"
+msgstr "只能使用字母、数字和 . _ @ - 这几个字符"
+
+msgid "VPN address"
+msgstr "VPN 地址"
+
+msgid "Windows has no client for a pre-shared key. Use OpenVPN or ZeroTier there."
+msgstr "Windows 自带的客户端不支持预共享密钥，请改用 OpenVPN 或 ZeroTier。"
+
+msgid "iPhone, iPad and Mac: type \"IPSec\", an account with its password, and the pre-shared key as the secret. Leave the group name empty."
+msgstr "iPhone、iPad、Mac：类型选“IPSec”，填账户和密码，“密钥”填预共享密钥，“群组名称”留空。"

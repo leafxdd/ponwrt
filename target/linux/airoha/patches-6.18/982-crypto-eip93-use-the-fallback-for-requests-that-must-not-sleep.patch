@@ -1,0 +1,34 @@
+Subject: [PATCH] crypto: eip93: use the fallback for requests that must not sleep
+
+Sending a request to the engine allocates with GFP_KERNEL and waits with
+usleep_range() while the ring is full. A crypto request is only allowed to
+sleep with CRYPTO_TFM_REQ_MAY_SLEEP set, which the network stack does not
+set in softirq context: OpenVPN's kernel data path encrypts with gcm(aes),
+which is built on the engine's ctr(aes).
+
+Send such AES requests to the software fallback that already takes the small
+ones. Requests from user space through AF_ALG may sleep and keep using the
+engine.
+
+---
+--- a/drivers/crypto/inside-secure/eip93/eip93-cipher.c
++++ b/drivers/crypto/inside-secure/eip93/eip93-cipher.c
+@@ -180,10 +180,15 @@ static int eip93_skcipher_crypt(struct s
+ 				crypto_skcipher_blocksize(skcipher)))
+ 			return -EINVAL;
+ 
++	/*
++	 * Sending a request to the engine allocates with GFP_KERNEL and waits
++	 * with usleep_range() while the ring is full.
++	 */
+ 	if (fallback &&
+-	    req->cryptlen <= (AES_KEYSIZE_128 ?
+-			      CONFIG_CRYPTO_DEV_EIP93_AES_128_SW_MAX_LEN :
+-			      CONFIG_CRYPTO_DEV_EIP93_GENERIC_SW_MAX_LEN)) {
++	    (!(req->base.flags & CRYPTO_TFM_REQ_MAY_SLEEP) ||
++	     req->cryptlen <= (AES_KEYSIZE_128 ?
++			       CONFIG_CRYPTO_DEV_EIP93_AES_128_SW_MAX_LEN :
++			       CONFIG_CRYPTO_DEV_EIP93_GENERIC_SW_MAX_LEN))) {
+ 		skcipher_request_set_tfm(&rctx->fallback_req, ctx->fallback);
+ 		skcipher_request_set_callback(&rctx->fallback_req,
+ 					      req->base.flags,
