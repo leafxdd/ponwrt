@@ -1,0 +1,155 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs one OpenVPN server from /etc/config/openvpn-server. OpenVPN has no init
+# script of its own any more, and netifd's openvpn protocol treats every tunnel
+# as an uplink with a default route.
+
+USE_PROCD=1
+START=95
+STOP=05
+
+. $IPKG_INSTROOT/lib/functions/network.sh
+
+CONF=/var/etc/openvpn-server.conf
+KEYS=/etc/openvpn-server
+STATUS=/var/run/openvpn-server.status
+DEV=ovpns0
+
+add_push() {
+	[ -n "$1" ] && echo "push \"${1//\"/}\""
+}
+
+write_config() {
+	local network gateway lan subnet
+	local IP NETMASK BROADCAST NETWORK PREFIX COUNT
+
+	config_get network server network 10.8.0.0/24
+	config_get_bool gateway server gateway 1
+	network_get_subnets lan lan
+
+	eval "$(ipcalc.sh "$network")"
+	[ -n "$NETMASK" ] || return 1
+
+	mkdir -p "${CONF%/*}"
+
+	{
+		# The IPv6 socket takes IPv4 clients too
+		if [ "$proto" = tcp ]; then
+			echo "proto tcp6-server"
+		else
+			# Answer from the address the client called: a router has
+			# several, above all with IPv6
+			echo "proto udp6"
+			echo "multihome"
+			echo "explicit-exit-notify 1"
+		fi
+
+		# ChaCha20 first: the CPU has no AES instructions
+		cat <<-EOF
+			port $port
+			dev $DEV
+			dev-type tun
+			topology subnet
+			server $NETWORK $NETMASK
+			tun-mtu 1400
+			ca $KEYS/ca.crt
+			cert $KEYS/server.crt
+			key $KEYS/server.key
+			tls-crypt $KEYS/tls-crypt.key
+			dh none
+			remote-cert-tls client
+			duplicate-cn
+			data-ciphers CHACHA20-POLY1305:AES-128-GCM:AES-256-GCM
+			keepalive 25 100
+			persist-tun
+			status $STATUS 5
+			status-version 2
+			syslog openvpn-server
+			verb 3
+			push "dhcp-option DNS ${NETWORK%.*}.$((${NETWORK##*.} + 1))"
+		EOF
+
+		[ "$gateway" = 1 ] && add_push "redirect-gateway def1"
+
+		for subnet in $lan; do
+			eval "$(ipcalc.sh "$subnet")"
+			add_push "route $NETWORK $NETMASK"
+		done
+
+		config_list_foreach server push add_push
+	} > "$CONF"
+}
+
+start_service() {
+	local enabled proto port
+
+	RUN=
+	CHANGED=
+	service_running && CHANGED=1
+
+	config_load openvpn-server
+	config_get_bool enabled server enabled 0
+	config_get proto server proto udp
+	config_get port server port 1194
+	[ "$enabled" = 1 ] || {
+		rm -f "$CONF" "$STATUS"
+		return 0
+	}
+
+	/usr/libexec/openvpn-server-keys && write_config || {
+		logger -t openvpn-server -p daemon.err "Cannot start: no keys or a wrong client network"
+		return 1
+	}
+
+	RUN=1
+	CHANGED=1
+	PROTO=$proto
+	PORT=$port
+
+	procd_open_instance
+	procd_set_param command /usr/sbin/openvpn --config "$CONF"
+	procd_set_param file "$CONF" "$KEYS"/*
+	procd_set_param respawn 3600 10 0
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+add_rule() {
+	json_add_object ""
+	while [ $# -gt 0 ]; do
+		json_add_string "$1" "$2"
+		shift 2
+	done
+	json_close_object
+}
+
+# firewall4 takes these from the running service, so the port is only open
+# while the server is on and /etc/config/firewall stays as it is.
+service_data() {
+	[ -n "$RUN" ] || return 0
+
+	json_add_array firewall
+	add_rule type zone name ovpns device "$DEV" \
+		input ACCEPT output ACCEPT forward ACCEPT mtu_fix 1
+	add_rule type forwarding src ovpns dest lan
+	add_rule type forwarding src ovpns dest wan
+	add_rule type forwarding src lan dest ovpns
+	add_rule type rule src wan proto "$PROTO" dest_port "$PORT" target ACCEPT
+	json_close_array
+}
+
+service_started() {
+	[ -z "$CHANGED" ] || procd_set_config_changed firewall
+}
+
+service_stopped() {
+	rm -f "$CONF" "$STATUS"
+	procd_set_config_changed firewall
+}
+
+service_triggers() {
+	procd_add_reload_trigger openvpn-server
+	procd_add_reload_interface_trigger lan
+}

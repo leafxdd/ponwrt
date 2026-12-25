@@ -1,0 +1,14 @@
+{
+	"admin/vpn/openvpn-server": {
+		"title": "OpenVPN server",
+		"order": 80,
+		"action": {
+			"type": "view",
+			"path": "openvpn-server"
+		},
+		"depends": {
+			"acl": [ "luci-app-openvpn-server" ],
+			"uci": { "openvpn-server": true }
+		}
+	}
+}

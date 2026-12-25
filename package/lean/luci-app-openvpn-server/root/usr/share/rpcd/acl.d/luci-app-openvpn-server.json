@@ -1,0 +1,26 @@
+{
+	"luci-app-openvpn-server": {
+		"description": "Grant access to the OpenVPN server",
+		"read": {
+			"file": {
+				"/var/run/openvpn-server.status": [ "read" ]
+			},
+			"ubus": {
+				"file": [ "read" ],
+				"service": [ "list" ]
+			},
+			"uci": [ "openvpn-server" ]
+		},
+		"write": {
+			"file": {
+				"/etc/openvpn-server/*": [ "read" ],
+				"/usr/libexec/openvpn-server-keys": [ "exec" ],
+				"/usr/libexec/openvpn-server-keys renew": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			},
+			"uci": [ "openvpn-server" ]
+		}
+	}
+}

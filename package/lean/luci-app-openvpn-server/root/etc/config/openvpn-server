@@ -1,0 +1,7 @@
+
+config openvpn-server 'server'
+	option enabled '0'
+	option proto 'udp'
+	option port '1194'
+	option network '10.8.0.0/24'
+	option gateway '1'
