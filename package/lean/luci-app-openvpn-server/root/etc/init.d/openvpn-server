@@ -67,10 +67,15 @@ write_config() {
 			status-version 2
 			syslog openvpn-server
 			verb 3
-			push "dhcp-option DNS ${NETWORK%.*}.$((${NETWORK##*.} + 1))"
 		EOF
 
-		[ "$gateway" = 1 ] && add_push "redirect-gateway def1"
+		# A client that keeps its own connection keeps its DNS server too:
+		# names a proxy here answers with made-up addresses only work
+		# through the tunnel
+		[ "$gateway" = 1 ] && {
+			add_push "redirect-gateway def1"
+			add_push "dhcp-option DNS ${NETWORK%.*}.$((${NETWORK##*.} + 1))"
+		}
 
 		for subnet in $lan; do
 			eval "$(ipcalc.sh "$subnet")"

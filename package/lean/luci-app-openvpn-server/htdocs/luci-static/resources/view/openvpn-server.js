@@ -140,7 +140,7 @@ return view.extend({
 		o.rmempty = false;
 
 		o = s.option(form.Value, 'address', _('Address of this router'),
-			_('The public address or DDNS name under which clients reach this router. It goes into the client profile. If empty, the current WAN address does.'));
+			_('The public address or DDNS name under which clients reach this router. It goes into the client profile. If empty, the current WAN address does, which can change when the router dials in again.'));
 		o.datatype = 'host';
 		o.placeholder = wanAddress || 'example.com';
 
@@ -173,7 +173,7 @@ return view.extend({
 		};
 
 		o = s.option(form.Flag, 'gateway', _('Send all traffic through this router'),
-			_('Otherwise clients only reach the home network through the VPN and use their own connection for the rest.'));
+			_('Otherwise clients only reach the home network through the VPN, by address, and use their own connection and DNS server for the rest.'));
 		o.default = o.enabled;
 		o.rmempty = false;
 

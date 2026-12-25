@@ -72,8 +72,8 @@ msgstr "服务器发给每个客户端的 OpenVPN 选项，例如通往路由器
 msgid "OpenVPN server"
 msgstr "OpenVPN 服务器"
 
-msgid "Otherwise clients only reach the home network through the VPN and use their own connection for the rest."
-msgstr "不勾选时，客户端只通过 VPN 访问家里的内网，其他流量走自己的网络。"
+msgid "Otherwise clients only reach the home network through the VPN, by address, and use their own connection and DNS server for the rest."
+msgstr "不勾选时，客户端只通过 VPN 用 IP 地址访问家里的内网，其他流量和 DNS 都走自己的网络。"
 
 msgid "Port"
 msgstr "端口"
@@ -108,8 +108,8 @@ msgstr "前缀长度必须在 16 到 29 之间"
 msgid "The provider gives this router no public IPv4 address (%s). Devices outside can reach it over IPv6 at best. Ask the provider for a public address, or use ZeroTier, which works without one."
 msgstr "运营商没有给路由器分配公网 IPv4 地址（当前是 %s），外面的设备最多只能通过 IPv6 连进来。可以向运营商申请公网地址，或者改用不需要公网地址的 ZeroTier。"
 
-msgid "The public address or DDNS name under which clients reach this router. It goes into the client profile. If empty, the current WAN address does."
-msgstr "客户端用来连接路由器的公网地址或 DDNS 域名，会写进客户端配置文件。留空则使用当前的 WAN 地址。"
+msgid "The public address or DDNS name under which clients reach this router. It goes into the client profile. If empty, the current WAN address does, which can change when the router dials in again."
+msgstr "客户端用来连接路由器的公网地址或 DDNS 域名，会写进客户端配置文件。留空则使用当前的 WAN 地址，重新拨号后它可能会变。"
 
 msgid "The server is not running"
 msgstr "服务器未运行"
