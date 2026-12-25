@@ -129,6 +129,54 @@ for the next time the interface goes up. Local changes:
   catalogues of all packages, and another one's wording for Next replaced the
   wizard's.
 
+## luci-app-openvpn-server
+
+VPN → OpenVPN server, after the page in
+[coolsnowwolf/luci](https://github.com/coolsnowwolf/luci)
+(`applications/luci-app-openvpn-server` 3.0.1-4 at
+`461f33c9504c9677d234793b0c8a8c2d7727ff44`, Apache-2.0). That package, like
+the one in ImmortalWrt's LuCI feed, fills `/etc/config/openvpn` for
+`/etc/init.d/openvpn`, which the packages feed dropped with OpenVPN 2.7. What
+is left there is a netifd protocol (luci-proto-openvpn) that treats every
+tunnel as an uplink: right for connecting the router to another server, wrong
+for serving clients. So this copy keeps the idea of Lean's page and brings a
+service of its own:
+
+- `/etc/init.d/openvpn-server` runs one server on `ovpns0` with the kernel's
+  data path. ChaCha20-Poly1305 comes first, as the CPU has no AES
+  instructions.
+- The firewall zone, its forwardings and the open port belong to the running
+  service (procd's `firewall` data), so they are gone when it is off and
+  `/etc/config/firewall` stays as it is.
+- `openssl` makes the keys on the first start or the first download, instead
+  of easy-rsa. All devices share one client certificate. The CA's key is not
+  kept; "Replace the keys" makes a new set and locks out all old profiles.
+- The browser builds the profile from the form, so it matches what the page
+  shows. The page warns when the WAN address is private or carrier-grade NAT.
+
+## luci-app-ipsec-vpnd
+
+VPN → IPsec VPN server, after the page in
+[immortalwrt/luci](https://github.com/immortalwrt/luci)
+(`applications/luci-app-ipsec-vpnd` at
+`d350e7c51abb1a82488bc9c90ba65e4c5604e8b9`, GPL-3.0-only). That package writes
+`/etc/ipsec.conf` for the `ipsec` starter, which strongSwan 6 in the packages
+feed no longer has, and encrypts in user space. Here:
+
+- The service writes `/var/ipsec-vpnd.conf`, which `/etc/swanctl/conf.d`
+  includes. Connections of the user's own in `/etc/config/ipsec` keep
+  working next to it; without any, strongSwan only runs while the server is
+  on.
+- IKEv2 with the pre-shared key for Android 12 and later, besides IKEv1 with
+  the key and an account for iPhones, Macs and older Android.
+- The kernel encrypts, on the xfrm interface `ipsec0`. ChaCha20-Poly1305 comes
+  first where the client knows it.
+- The firewall zone and ports 500 and 4500 belong to the running service, as
+  above.
+
+IPsec does not use the EIP93 engine, see
+`target/linux/airoha/patches-6.18/981-xfrm-only-use-synchronous-crypto-for-AH-and-ESP.patch`.
+
 ## luci-app-xupnpd
 
 From [jarod360/luci-app-xupnpd](https://github.com/jarod360/luci-app-xupnpd)
