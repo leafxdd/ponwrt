@@ -3,6 +3,7 @@
 		"description": "Grant access to the IPsec VPN server",
 		"read": {
 			"file": {
+				"/tmp/ipsec-vpnd.conf": [ "list" ],
 				"/usr/sbin/swanctl --list-sas --pretty": [ "exec" ],
 				"/var/ipsec-vpnd.conf": [ "list" ]
 			},

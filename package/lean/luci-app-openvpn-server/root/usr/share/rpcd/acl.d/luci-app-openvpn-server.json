@@ -3,6 +3,7 @@
 		"description": "Grant access to the OpenVPN server",
 		"read": {
 			"file": {
+				"/tmp/run/openvpn-server.status": [ "read" ],
 				"/var/run/openvpn-server.status": [ "read" ]
 			},
 			"ubus": {
