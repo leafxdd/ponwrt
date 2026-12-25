@@ -169,13 +169,22 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
+          # The XG-PON paragraphs are about the PON driver of this build. Check
+          # them again before the next release.
+          cat > release-notes.md <<EOF
+          Nokia XG-040G-MD (UBI), Nokia XG-040G-TF (UBI) and FiberHome HG5585F CT firmware built from configs/an7581.config, configs/release.config and configs/xg-040g-md-qwrt.config at $GITHUB_SHA. Before flashing, back up the bosa and ri UBI volumes on the Nokia models and the factory UBI volume on the HG5585F CT.
+
+          **XG-PON could not be tested:** the maintainer has no XG-PON line. The PON driver is newer than the one in an7581-qwrt-20261210, and [another project](https://github.com/wuziwei/ponwrt-AN7581/releases) reports that with it the OLT drops some XG-PON lines about 0.5 s after they register, over and over. If that happens to you, use an7581-qwrt-20261210 instead. EPON lines do not run the code in question.
+
+          **XG-PON 无法实测：** 维护者没有 XG-PON 线路。本版的 PON 驱动比 an7581-qwrt-20261210 的新，[另一个项目](https://github.com/wuziwei/ponwrt-AN7581/releases)反馈，部分 XG-PON 线路用这版驱动时，注册成功约 0.5 秒就被局端踢下线，反复循环。遇到这种情况请改用 an7581-qwrt-20261210。EPON 线路不走这段代码。
+          EOF
           args=(
             "$RELEASE_TAG"
             release/*
             --repo "$GITHUB_REPOSITORY"
             --target "$GITHUB_SHA"
             --title "PonWrt $RELEASE_TAG (Nokia XG-040G-MD/TF, FiberHome HG5585F CT, QWRT feature set)"
-            --notes "Nokia XG-040G-MD (UBI), Nokia XG-040G-TF (UBI) and FiberHome HG5585F CT firmware built from configs/an7581.config, configs/release.config and configs/xg-040g-md-qwrt.config at $GITHUB_SHA. Before flashing, back up the bosa and ri UBI volumes on the Nokia models and the factory UBI volume on the HG5585F CT."
+            --notes-file release-notes.md
           )
           if [ "$PRERELEASE" = "true" ]; then
             args+=(--prerelease)
