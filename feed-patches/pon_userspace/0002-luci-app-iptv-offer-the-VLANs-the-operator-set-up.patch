@@ -1,0 +1,147 @@
+Subject: [PATCH] luci-app-iptv: offer the VLANs the operator set up
+
+The page asks for the service, multicast and IGMP VLANs by number, which
+users have to look up. The PON daemon knows the VLANs the OLT set up on the
+line, so list them in the three fields, without those the router uses
+itself, such as the one for PPPoE. Other VLANs can still be typed in, and
+the fields stay plain text boxes while the line is down.
+
+--- a/luci-app-iptv/htdocs/luci-static/resources/view/iptv/config.js
++++ b/luci-app-iptv/htdocs/luci-static/resources/view/iptv/config.js
+@@ -2,6 +2,7 @@
+ 
+ 'use strict';
+ 'require form';
++'require fs';
+ 'require network';
+ 'require uci';
+ 'require view';
+@@ -13,16 +14,71 @@
+ 	return true;
+ }
+ 
++/* What the PON daemon reports for each line; nothing for a line without one. */
++function loadLines() {
++	return L.resolveDefault(uci.load('pon')).then(function() {
++		return Promise.all(uci.sections('pon', 'xpon').map(function(line) {
++			return L.resolveDefault(fs.exec('/usr/bin/pondctl', ['status', '--line', line['.name']]).then(function(result) {
++				return Object.assign(JSON.parse(result.stdout), { uplink: line.device });
++			}), {});
++		}));
++	});
++}
++
++/* The VLANs the operator set up, without those the router uses itself, such as
++ * the one for PPPoE. */
++function operatorVlans(lines, name) {
++	var used = {},
++	    vlans = {};
++
++	uci.sections('network').forEach(function(section) {
++		if (section['.type'] === 'interface')
++			used[section.device] = true;
++		else if (section.vid && !/^luci_iptv/.test(section['.name']))
++			used[section.ifname + '.' + section.vid] = true;
++	});
++
++	lines.forEach(function(line) {
++		L.toArray(line[name]).forEach(function(vid) {
++			if (!used[line.uplink + '.' + vid])
++				vlans[vid] = true;
++		});
++	});
++
++	return Object.keys(vlans);
++}
++
+ return view.extend({
+ 	load: function() {
+-		return network.getDevices();
++		return Promise.all([
++			network.getDevices(),
++			loadLines(),
++			uci.load('network')
++		]);
+ 	},
+ 
+-	render: function(devices) {
+-		var m, s, o, currentPort, lanPorts;
++	render: function(data) {
++		var devices = data[0],
++		    vlans = operatorVlans(data[1], 'vlan_ids'),
++		    m, s, o, currentPort, lanPorts;
++
++		/* An EPON line reports one list for all services. */
++		function offerVlans(option, name) {
++			var offered = operatorVlans(data[1], name);
++
++			if (!offered.length)
++				offered = vlans;
++
++			offered.forEach(function(vid) {
++				option.value(vid);
++			});
++
++			return offered.length > 0;
++		}
+ 
+ 		m = new form.Map('iptv', _('IPTV'),
+-			_('Bind one LAN port to the operator IPTV VLAN. Applying the configuration removes the selected port from br-lan.'));
++			_('Bind one LAN port to the operator IPTV VLAN. Applying the configuration removes the selected port from br-lan.') +
++			(vlans.length ? ' ' + _('The VLAN lists show what the operator set up on this line; other VLANs can be entered as custom values.') : ''));
+ 
+ 		s = m.section(form.NamedSection, 'config', 'iptv');
+ 		s.anonymous = true;
+@@ -58,14 +114,14 @@
+ 
+ 		o = s.option(form.Value, 'service_vlan', _('Service VLAN'),
+ 			_('Carries DHCP, authentication, video on demand and, when no separate multicast VLAN is set, multicast traffic.'));
+-		o.placeholder = '43';
++		o.placeholder = offerVlans(o, 'vlan_ids') ? null : '43';
+ 		o.datatype = 'range(1,4094)';
+ 		o.rmempty = false;
+ 		o.depends('enabled', '1');
+ 
+ 		o = s.option(form.Value, 'multicast_vlan', _('Multicast VLAN'),
+ 			_('Optional. In separate multicast VLAN mode, IPv4 multicast flows downstream and IGMP is allowed upstream.'));
+-		o.placeholder = '40';
++		o.placeholder = offerVlans(o, 'multicast_vlan_ids') ? null : '40';
+ 		o.datatype = 'range(1,4094)';
+ 		o.rmempty = true;
+ 		o.depends('enabled', '1');
+@@ -80,6 +136,7 @@
+ 
+ 		o = s.option(form.Value, 'igmp_vlan', _('IGMP upstream VLAN'),
+ 			_('Optional. Leave empty to use the multicast VLAN, or the service VLAN when no separate multicast VLAN is configured.'));
++		offerVlans(o, 'igmp_upstream_vlan_ids');
+ 		o.placeholder = _('Same as multicast traffic');
+ 		o.datatype = 'range(1,4094)';
+ 		o.rmempty = true;
+--- a/luci-app-iptv/po/zh_Hans/iptv.po
++++ b/luci-app-iptv/po/zh_Hans/iptv.po
+@@ -43,6 +43,9 @@
+ msgid "The selected port is dedicated to the set-top box."
+ msgstr "所选端口将专用于机顶盒。"
+ 
++msgid "The VLAN lists show what the operator set up on this line; other VLANs can be entered as custom values."
++msgstr "VLAN 列表里是运营商在这条线路上下发的 VLAN，其他 VLAN 可以用“自定义”填写。"
++
+ msgid "Uplink device"
+ msgstr "上联设备"
+ 
+--- a/luci-app-iptv/root/usr/share/rpcd/acl.d/luci-app-iptv.json
++++ b/luci-app-iptv/root/usr/share/rpcd/acl.d/luci-app-iptv.json
+@@ -2,8 +2,12 @@
+ 	"luci-app-iptv": {
+ 		"description": "Grant access to IPTV bridge configuration",
+ 		"read": {
+-			"uci": [ "iptv", "network" ],
++			"uci": [ "iptv", "network", "pon" ],
++			"file": {
++				"/usr/bin/pondctl status --line *": [ "exec" ]
++			},
+ 			"ubus": {
++				"file": [ "exec" ],
+ 				"network.device": [ "status" ],
+ 				"network.interface": [ "dump" ]
+ 			}

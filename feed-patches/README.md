@@ -23,3 +23,8 @@ allow size". The limit is the same in Lean's tree.
 `lang/rust` on 2026-12-20, after ImmortalWrt had moved the Rust toolchain
 into the main tree, and without it the package has no build rules and the
 image has no `ponctl`. Drop the patch once pbs05's feed makes the change.
+
+`0002-luci-app-iptv-offer-the-VLANs-the-operator-set-up.patch` lists the
+VLANs the OLT set up on the line in the VLAN fields of the IPTV page
+(Network → IPTV), taken from `pondctl status`, so their numbers no longer
+have to be looked up. Other VLANs can still be typed in.
