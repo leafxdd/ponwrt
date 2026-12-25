@@ -1,0 +1,17 @@
+Subject: [PATCH] zerotier: don't wait for the daemon while it is disabled
+
+service_started() runs whenever the script does, also when the service is
+disabled. zerotier-fw4 -s then asks the missing daemon for its ports five
+times, two seconds apart, and holds up every boot by ten seconds.
+
+--- a/net/zerotier/files/etc/init.d/zerotier
++++ b/net/zerotier/files/etc/init.d/zerotier
+@@ -108,6 +108,8 @@ start_service() {
+ }
+ 
+ service_started() {
++	# Without the daemon this waits ten seconds for an answer, on every boot
++	[ "$(uci -q get zerotier.global.enabled)" = "1" ] || return 0
+ 	zerotier-fw4 -s
+ }
+ 

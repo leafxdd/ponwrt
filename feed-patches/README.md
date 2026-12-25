@@ -16,6 +16,13 @@ file page carries the whole config in two text areas, so with a config over
 100 kB every Apply on that page failed with "the value exceeds the maximum
 allow size". The limit is the same in Lean's tree.
 
+## packages
+
+`0001-zerotier-don-t-wait-for-the-daemon-while-it-is-disabled.patch` keeps
+ZeroTier's init script from waiting ten seconds on every boot for a daemon
+that is not there, which is the default. Only ImmortalWrt's copy of the
+script opens ports in the firewall and so has the wait.
+
 ## pon_userspace
 
 `0001-airoha-ponctl-use-the-Rust-toolchain-of-the-main-tree.patch` points
