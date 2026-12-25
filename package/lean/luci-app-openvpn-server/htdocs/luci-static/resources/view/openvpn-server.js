@@ -46,7 +46,8 @@ function parseClients(text) {
 	}
 
 	return clients.map(c => [
-		c['Real Address'],
+		// Without the protocol: udp6:192.0.2.1:1194, tcp6-server:...
+		(c['Real Address'] || '').replace(/^(udp|tcp)[^:]*:/, ''),
 		c['Virtual Address'],
 		'%t'.format(Math.max(now - c['Connected Since (time_t)'], 0)),
 		'%1024.1mB'.format(c['Bytes Received']),
@@ -229,11 +230,14 @@ return view.extend({
 			return Promise.all([ 'ca.crt', 'client.crt', 'client.key', 'tls-crypt.key' ]
 				.map(name => fs.read(KEYS_DIR + name)));
 		}).then(([ ca, cert, key, tlsCrypt ]) => {
+			const tcp = value('proto') == 'tcp';
 			const profile = [
 				'client',
 				'dev tun',
-				'proto ' + (value('proto') == 'tcp' ? 'tcp-client' : 'udp'),
+				'proto ' + (tcp ? 'tcp-client' : 'udp'),
 				'remote %s %s'.format(address, value('port')),
+				// So the server knows at once when a client leaves
+				...(tcp ? [] : [ 'explicit-exit-notify 1' ]),
 				'nobind',
 				'persist-tun',
 				'tun-mtu 1400',
