@@ -23,6 +23,13 @@ ZeroTier's init script from waiting ten seconds on every boot for a daemon
 that is not there, which is the default. Only ImmortalWrt's copy of the
 script opens ports in the firewall and so has the wait.
 
+`0002-openvpn-leave-the-uplink-s-default-route-alone.patch` is for the
+router as a client of another OpenVPN server (Network → Interfaces, protocol
+OpenVPN). The feed's script sent all traffic through every tunnel, also
+when the server only offers its own network, and the router was left
+without a default route when the tunnel went. All traffic now goes through
+the tunnel only if the server or the profile asks for it.
+
 ## pon_userspace
 
 `0001-airoha-ponctl-use-the-Rust-toolchain-of-the-main-tree.patch` points

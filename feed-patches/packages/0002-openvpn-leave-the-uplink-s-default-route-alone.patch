@@ -1,0 +1,53 @@
+Subject: [PATCH] openvpn: leave the uplink's default route alone
+
+As a client, openvpn-hotplug sets a default route through every tunnel,
+whether or not the server or the profile asks for all traffic. With the
+same metric it replaces the uplink's in the kernel, and netifd does not
+put that back: once the tunnel is gone, the router has no Internet access
+until it dials in again.
+
+OpenVPN 2.7 tells the script in route_redirect_gateway_ipv4 and _ipv6
+whether to redirect. Only do it then, and for IPv4 with two half routes,
+like OpenVPN's own "redirect-gateway def1", so that the uplink's default
+route stays. netifd's own handling of defaultroute does not cover those,
+so the script reads the option, and it goes into the protocol's list, as a
+change now has to restart the interface.
+
+--- a/net/openvpn/files/lib/netifd/proto/openvpn.sh
++++ b/net/openvpn/files/lib/netifd/proto/openvpn.sh
+@@ -92,6 +92,7 @@ option_builder() {
+ # Not real config params used by openvpn - only by our proto handler
+ PROTO_BOOLS='
+ allow_deprecated
++defaultroute
+ ipv6
+ '
+ 
+--- a/net/openvpn/files/usr/libexec/openvpn-hotplug
++++ b/net/openvpn/files/usr/libexec/openvpn-hotplug
+@@ -53,7 +53,14 @@ case "$script_type" in
+ 		[ -n "$trusted_ip" ] && [ "$nohostroute" != "1" ] && \
+ 			proto_add_host_dependency "$INTERFACE" "$trusted_ip"
+ 
+-		[ -n "$route_vpn_gateway" ] && proto_add_ipv4_route "0.0.0.0" 0 "$route_vpn_gateway"
++		# All traffic only when the server or the profile asks for it. In two
++		# halves, like OpenVPN's own "def1": a default route would replace the
++		# one of the uplink, and netifd doesn't put that back afterwards.
++		[ -n "$route_vpn_gateway" ] && [ -n "$route_redirect_gateway_ipv4" ] && \
++			[ "$(uci_get network "$INTERFACE" defaultroute 1)" = "1" ] && {
++			proto_add_ipv4_route "0.0.0.0" 1 "$route_vpn_gateway"
++			proto_add_ipv4_route "128.0.0.0" 1 "$route_vpn_gateway"
++		}
+ 
+ 		i=0
+ 		while :; do
+@@ -77,7 +84,8 @@ case "$script_type" in
+ 			[ -n "$trusted_ip6" ] && [ "$nohostroute" != "1" ] && \
+ 				proto_add_host_dependency "$INTERFACE" "$trusted_ip6"
+ 
+-			[ -n "$ifconfig_ipv6_remote" ] && proto_add_ipv6_route "::" 0 "$ifconfig_ipv6_remote"
++			[ -n "$ifconfig_ipv6_remote" ] && [ -n "$route_redirect_gateway_ipv6" ] && \
++				proto_add_ipv6_route "::" 0 "$ifconfig_ipv6_remote"
+ 
+ 			i=0
+ 			while :; do
