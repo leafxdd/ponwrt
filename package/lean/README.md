@@ -245,9 +245,9 @@ release, the run fails and nothing is published.
 `/usr/bin/mihomo-eip93-update` (a local addition) installs that build as
 OpenClash's Meta core. It checks both checksums and that the core reports
 the published version, replaces the core with a rename, and restarts
-OpenClash if it is running. It skips the update when the core already is
-that version and either is the firmware's own mihomo or matches the
-published checksum; `-f` installs regardless. Downloads go through
+OpenClash if it is running. It skips the update when the core is the
+firmware's own mihomo and not older, or matches the published checksum;
+`-f` installs regardless. Downloads go through
 OpenClash's GitHub accelerator when one is set, then directly. Run it by
 hand or from cron, e.g. `30 4 * * * /usr/bin/mihomo-eip93-update`. Turn
 off OpenClash's own core auto-update, which would install its download
