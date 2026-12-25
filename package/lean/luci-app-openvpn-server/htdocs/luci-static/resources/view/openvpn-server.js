@@ -11,6 +11,7 @@
 'require poll';
 'require rpc';
 'require ui';
+'require validation';
 'require view';
 
 const KEYS_DIR = '/etc/openvpn-server/';
@@ -152,20 +153,21 @@ return view.extend({
 
 		o = s.option(form.Value, 'port', _('Port'),
 			_('The firewall opens it while the server runs.'));
-		o.datatype = 'port';
+		o.datatype = 'and(port,min(1))';
 		o.default = '1194';
 		o.rmempty = false;
 
 		o = s.option(form.Value, 'network', _('Client network'),
 			_('Clients get an address from this range. It must differ from the home network.'));
-		o.datatype = 'cidr4';
 		o.default = '10.8.0.0/24';
 		o.rmempty = false;
+		// Checks the address too: with the type cidr4, LuCI passes on nothing
+		// but the prefix length
 		o.validate = (section_id, value) => {
-			const bits = +value.split('/')[1];
+			const [ , addr, bits ] = value.match(/^([\d.]+)\/(\d+)$/) || [];
 
-			if (!(bits >= 16 && bits <= 29))
-				return _('The prefix length must be from 16 to 29');
+			if (!addr || !validation.parseIPv4(addr) || bits < 16 || bits > 29)
+				return _('Enter an IPv4 network with a prefix length from 16 to 29, such as %s').format('10.8.0.0/24');
 
 			const subnet = lanSubnets.find(subnet => overlaps(subnet, value));
 

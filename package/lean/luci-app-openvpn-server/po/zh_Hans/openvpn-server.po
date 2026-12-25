@@ -48,6 +48,9 @@ msgstr "启用"
 msgid "Encryption"
 msgstr "加密方式"
 
+msgid "Enter an IPv4 network with a prefix length from 16 to 29, such as %s"
+msgstr "请输入前缀长度为 16 到 29 的 IPv4 网段，例如 %s"
+
 msgid "Enter the address of this router first"
 msgstr "请先填写路由器的地址"
 
@@ -101,9 +104,6 @@ msgstr "服务器运行期间，防火墙会自动放行这个端口。"
 
 msgid "The keys are new. Download the client profile again."
 msgstr "密钥已更换，请重新下载客户端配置文件。"
-
-msgid "The prefix length must be from 16 to 29"
-msgstr "前缀长度必须在 16 到 29 之间"
 
 msgid "The provider gives this router no public IPv4 address (%s). Devices outside can reach it over IPv6 at best. Ask the provider for a public address, or use ZeroTier, which works without one."
 msgstr "运营商没有给路由器分配公网 IPv4 地址（当前是 %s），外面的设备最多只能通过 IPv6 连进来。可以向运营商申请公网地址，或者改用不需要公网地址的 ZeroTier。"

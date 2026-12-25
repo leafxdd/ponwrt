@@ -42,6 +42,9 @@ msgstr "客户端使用的 DNS 服务器"
 msgid "Enable"
 msgstr "启用"
 
+msgid "Enter an IPv4 network with a prefix length from 16 to 29, such as %s"
+msgstr "请输入前缀长度为 16 到 29 的 IPv4 网段，例如 %s"
+
 msgid "Every client needs it. Whoever knows it can get into the home network, so make it long."
 msgstr "每个客户端都要填。知道它的人就能进入家里的内网，请设置得长一些。"
 
@@ -80,9 +83,6 @@ msgstr "设备上的设置"
 
 msgid "The firewall opens UDP ports 500 and 4500 while the server runs."
 msgstr "服务器运行期间，防火墙会自动放行 UDP 500 和 4500 端口。"
-
-msgid "The prefix length must be from 16 to 29"
-msgstr "前缀长度必须在 16 到 29 之间"
 
 msgid "The provider gives this router no public IPv4 address (%s). Devices outside can reach it over IPv6 at best. Ask the provider for a public address, or use ZeroTier, which works without one."
 msgstr "运营商没有给路由器分配公网 IPv4 地址（当前是 %s），外面的设备最多只能通过 IPv6 连进来。可以向运营商申请公网地址，或者改用不需要公网地址的 ZeroTier。"
